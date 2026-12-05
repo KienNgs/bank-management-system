@@ -139,9 +139,9 @@ source sql/03_procedures_admin.sql
 ### Kiểm tra
 Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy:
 ```sql
-source demo/day3_admin_checks.sql
+source demo/admin_checks.sql
 ```
-> **Lưu ý**: `demo/day3_admin_checks.sql` làm thay đổi dữ liệu thật vì các thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
+> **Lưu ý**: `demo/admin_checks.sql` làm thay đổi dữ liệu thật vì các thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
 ## Cấu trúc thư mục
 ```text
