@@ -82,6 +82,3 @@ Kết quả đúng khi kiểm tra:
     ├── 01_schema.sql
     └── 06_seed.sql
 ```
-
-## Nhóm thực hiện
-Nhóm 5 – Môn Cơ sở dữ liệu.
