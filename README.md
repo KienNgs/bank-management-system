@@ -71,14 +71,59 @@ Kết quả đúng khi kiểm tra:
 - Có 3 chỉ mục (`idx_bh_account_changed` trên lịch sử số dư theo thời gian, `idx_transfer_from_created` và `idx_transfer_to_created` trên giao dịch theo tài khoản nguồn và đích).
 - Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `demo/day1_checks.sql`.
 
+## Ngày 2 – Hàm kiểm tra quyền và trigger
+
+### Hàm kiểm tra
+| Tên hàm | Mô tả |
+| :--- | :--- |
+| `fn_has_permission(p_user_id, p_resource, p_action)` | Trả về `1` nếu người dùng có vai trò được cấp quyền `(resource, action)` khớp trong hệ thống RBAC, ngược lại trả về `0` |
+| `fn_owns_account(p_user_id, p_account_number)` | Trả về `1` nếu `p_account_number` thuộc quyền sở hữu của `p_user_id`, ngược lại trả về `0` |
+
+`fn_has_permission` truy vấn kết hợp 4 bảng RBAC (`USER_ROLE`, `ROLE_PERMISSION`, `PERMISSION`, cùng tham chiếu người dùng và vai trò) để xác định quyền hạn theo tài nguyên và hành động.
+
+### Trigger bảo vệ quy tắc nghiệp vụ
+| Trigger | Quy tắc | Bảng |
+| :--- | :--- | :--- |
+| `trg_bh_before_insert_active` | BR4 | `BALANCE_HISTORY` |
+| `trg_transfer_before_insert` | BR4, BR5 | `TRANSFER` |
+| `trg_bh_no_update` | BR7 | `BALANCE_HISTORY` |
+| `trg_bh_no_delete` | BR7 | `BALANCE_HISTORY` |
+| `trg_transfer_no_update_success` | BR9 | `TRANSFER` |
+| `trg_transfer_no_delete_success` | BR9 | `TRANSFER` |
+| `trg_account_before_update_close` | BR12 | `ACCOUNT` |
+
+> **Ghi chú**: Dòng `TRANSFER` ở trạng thái `FAILED` không bị trigger BR4/BR5 chặn vì chỉ dùng để ghi lại một lần thử giao dịch bị từ chối, không phát sinh dịch chuyển tiền.
+
+### Chạy
+Trong dấu nhắc `mysql>`, sau khi đã nạp `sql/01_schema.sql` và `sql/06_seed.sql`, chạy lần lượt:
+```sql
+source sql/02_functions.sql
+source sql/02_triggers.sql
+```
+> **Lưu ý thứ tự**: Phải nạp `06_seed.sql` trước `02_triggers.sql` vì dữ liệu mẫu có chèn lịch sử khởi tạo cho tài khoản `FROZEN`, nếu cài trigger BR4 trước sẽ bị chặn.
+
+### Kiểm tra
+Trong dấu nhắc `mysql>`, chạy:
+```sql
+source demo/day2_checks.sql
+```
+Kết quả đúng khi kiểm tra:
+- Các lệnh sai đều bị từ chối với thông báo bắt đầu bằng mã quy tắc (`BR4`, `BR5`, `BR7`, `BR9`, `BR12`).
+- Các lệnh hợp lệ và các lệnh gọi hàm kiểm tra đều thành công đúng giá trị kỳ vọng.
+- Có 7 trigger và 2 hàm trong `bank_db`.
+- Dữ liệu trở về nguyên trạng sau `ROLLBACK`.
+
 ## Cấu trúc thư mục
 ```text
 .
 ├── README.md
 ├── demo/
-│   └── day1_checks.sql
+│   ├── day1_checks.sql
+│   └── day2_checks.sql
 ├── docs/
 └── sql/
     ├── 01_schema.sql
+    ├── 02_functions.sql
+    ├── 02_triggers.sql
     └── 06_seed.sql
 ```
