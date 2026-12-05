@@ -62,14 +62,14 @@ Bộ dữ liệu mẫu trong `sql/06_seed.sql` gồm 2 loại tiền (`VND`, `US
 ### Kiểm tra
 Trong dấu nhắc `mysql>`, chạy:
 ```sql
-source demo/day1_checks.sql
+source demo/checks_1.sql
 ```
 Kết quả đúng khi kiểm tra:
 - Có 9 bảng trong `bank_db`.
 - 12 lệnh sai ở Phần A đều bị từ chối.
 - Truy vấn đối soát số dư theo BR8 trả về rỗng.
 - Có 3 chỉ mục (`idx_bh_account_changed` trên lịch sử số dư theo thời gian, `idx_transfer_from_created` và `idx_transfer_to_created` trên giao dịch theo tài khoản nguồn và đích).
-- Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `demo/day1_checks.sql`.
+- Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `demo/checks_1.sql`.
 
 ## Hàm kiểm tra quyền và trigger
 
@@ -105,7 +105,7 @@ source sql/02_triggers.sql
 ### Kiểm tra
 Trong dấu nhắc `mysql>`, chạy:
 ```sql
-source demo/day2_checks.sql
+source demo/checks_2.sql
 ```
 Kết quả đúng khi kiểm tra:
 - Các lệnh sai đều bị từ chối với thông báo bắt đầu bằng mã quy tắc (`BR4`, `BR5`, `BR7`, `BR9`, `BR12`).
@@ -148,9 +148,9 @@ source demo/day3_admin_checks.sql
 .
 ├── README.md
 ├── demo/
-│   ├── day1_checks.sql
-│   ├── day2_checks.sql
-│   └── day3_admin_checks.sql
+│   ├── checks_1.sql
+│   ├── checks_2.sql
+│   └── admin_checks.sql
 ├── docs/
 └── sql/
     ├── 01_schema.sql
