@@ -1,49 +1,87 @@
-# Cơ sở dữ liệu quản lý tài khoản và chuyển tiền ngân hàng (Nhóm 5)
+# Cơ sở dữ liệu quản lý tài khoản và chuyển tiền ngân hàng
 
-## Yêu cầu công nghệ
-- MySQL 8.0.16 trở lên (đã chạy thật trên 9.7.0)
-- Engine: InnoDB
-- Charset: `utf8mb4`
+Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, tài khoản, giao dịch chuyển tiền, lịch sử biến động số dư và phân quyền theo vai trò (RBAC). Đây là đề tài bài cuối kì môn Cơ sở dữ liệu của Nhóm 5. Phạm vi dự án chỉ gồm tầng cơ sở dữ liệu.
 
-## Cấu trúc thư mục
-- `sql/`: kịch bản tạo schema (`01_schema.sql`) và dữ liệu mẫu (`06_seed.sql`)
-- `demo/`: kịch bản kiểm tra ràng buộc và đối soát (`day1_checks.sql`)
-- `docs/`: tài liệu dự án
+## Yêu cầu
+- MySQL 8.0.16 trở lên (đã chạy thử trên 9.7.0; từ phiên bản 8.0.16 ràng buộc `CHECK` mới được kiểm tra thực tế).
+- Engine: InnoDB.
+- Bảng mã: `utf8mb4`.
 
-## Cách chạy (tại thư mục gốc của repo)
-Mở terminal ở thư mục gốc của repo và kết nối MySQL:
+## Bắt đầu
+1. Clone repository:
+   ```bash
+   git clone <repo-url>
+   cd <repo-dir>
+   ```
+2. Tại thư mục gốc của repo, kết nối MySQL:
+   ```bash
+   mysql -u <user> -p --force --table
+   ```
+   > **Ghi chú**: Cờ `--force` giúp các lệnh cố tình sai trong file kiểm tra không làm dừng quá trình chạy file.
 
-```bash
-mysql -u root -p --force --table
-```
+## Ngày 1 – Lược đồ và dữ liệu mẫu
 
-Sau đó trong dấu nhắc `mysql>` gõ lần lượt theo thứ tự:
+### Mô hình dữ liệu
+| Bảng | Vai trò | Khóa chính |
+| :--- | :--- | :--- |
+| `APP_USER` | Lưu thông tin người dùng và mật khẩu băm | `user_id` |
+| `CURRENCY` | Danh mục loại tiền tệ hỗ trợ | `currency_code` |
+| `ROLE` | Danh mục vai trò người dùng (`CUSTOMER`, `TELLER`, `AUDITOR`, `ADMIN`) | `role_id` |
+| `PERMISSION` | Danh mục quyền hạn theo tài nguyên và hành động | `permission_id` |
+| `ACCOUNT` | Lưu tài khoản ngân hàng, loại tiền và số dư | `account_number` |
+| `TRANSFER` | Lưu lệnh chuyển tiền giữa hai tài khoản | `transfer_id` |
+| `BALANCE_HISTORY` | Ghi nhận biến động số dư của từng tài khoản | `(account_number, entry_no)` |
+| `USER_ROLE` | Gán vai trò cho người dùng | `(user_id, role_id)` |
+| `ROLE_PERMISSION` | Gán quyền hạn cho từng vai trò | `(role_id, permission_id)` |
 
+`BALANCE_HISTORY` là thực thể yếu phụ thuộc vào `ACCOUNT`; `USER_ROLE` và `ROLE_PERMISSION` là hai bảng kết hợp cho quan hệ nhiều-nhiều; `TRANSFER` có hai khóa ngoại cùng trỏ về `ACCOUNT` (`from_account` là tài khoản nguồn, `to_account` là tài khoản đích). Số tiền được lưu bằng `BIGINT` theo đơn vị nhỏ nhất của từng loại tiền.
+
+### Quy tắc nghiệp vụ bảo vệ bằng ràng buộc
+| Mã | Quy tắc | Cơ chế cài đặt trong `01_schema.sql` |
+| :--- | :--- | :--- |
+| BR1 | Số dư tài khoản không âm | `CHECK (balance >= 0)` (`chk_account_balance_nonneg`) |
+| BR2 | Số tiền giao dịch và số tiền biến động lớn hơn 0 | `CHECK (amount > 0)` (`chk_transfer_amount_pos`), `CHECK (change_amount > 0)` (`chk_bh_change_amount_pos`) |
+| BR3 | Tài khoản nguồn phải khác tài khoản đích | `CHECK (from_account <> to_account)` (`chk_transfer_diff_accounts`) |
+| BR6 | Khóa chống trùng lặp giao dịch là duy nhất | `UNIQUE (idempotency_key)` (`uq_transfer_idempotency_key`) |
+| BR8 | Số dư sau khớp với số dư trước cộng/trừ số tiền biến động | `CHECK` công thức theo `entry_type` (`chk_bh_balance_math`) |
+| BR10 | Email và số điện thoại người dùng là duy nhất | `UNIQUE (email)` (`uq_app_user_email`), `UNIQUE (phone)` (`uq_app_user_phone`) |
+| BR11 | Mỗi người dùng tối đa một tài khoản cho mỗi loại tiền | `UNIQUE (user_id, currency_code)` (`uq_account_user_currency`) |
+| Khác | Giới hạn giá trị hợp lệ của trạng thái, loại tài khoản, loại biến động và liên kết `transfer_id` | `CHECK` (`chk_account_type`, `chk_account_status`, `chk_transfer_status`, `chk_bh_entry_type`, `chk_bh_balance_before_nonneg`, `chk_bh_balance_after_nonneg`, `chk_bh_transfer_link`) |
+
+### Chạy
+Trong dấu nhắc `mysql>`, chạy lần lượt:
 ```sql
 source sql/01_schema.sql
 source sql/06_seed.sql
+```
+> **Cảnh báo**: `01_schema.sql` sẽ xóa và tạo lại CSDL `bank_db`. Ở lần chạy đầu tiên khi chưa có `bank_db`, lệnh `DROP DATABASE IF EXISTS` phát sinh 1 cảnh báo, điều này là bình thường.
+
+### Dữ liệu mẫu
+Bộ dữ liệu mẫu trong `sql/06_seed.sql` gồm 2 loại tiền (`VND`, `USD`), 4 vai trò, 14 quyền, 6 người dùng và 6 tài khoản (trong đó có một tài khoản số dư bằng 0 và một tài khoản ở trạng thái `FROZEN` để thử nghiệm các tình huống biên). Toàn bộ dữ liệu và chuỗi mật khẩu băm đều là giá trị giả, chỉ dùng cho mục đích học tập.
+
+### Kiểm tra
+Trong dấu nhắc `mysql>`, chạy:
+```sql
 source demo/day1_checks.sql
 ```
+Kết quả đúng khi kiểm tra:
+- Có 9 bảng trong `bank_db`.
+- 12 lệnh sai ở Phần A đều bị từ chối.
+- Truy vấn đối soát số dư theo BR8 trả về rỗng.
+- Có 3 chỉ mục (`idx_bh_account_changed` trên lịch sử số dư theo thời gian, `idx_transfer_from_created` và `idx_transfer_to_created` trên giao dịch theo tài khoản nguồn và đích).
+- Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `demo/day1_checks.sql`.
 
-> **Ghi chú**: Cờ `--force` dùng để các lệnh cố tình vi phạm ở Phần A trong `demo/day1_checks.sql` không làm dừng quá trình chạy file; ở lần chạy đầu tiên khi chưa có CSDL `bank_db`, lệnh `DROP DATABASE IF EXISTS` có 1 cảnh báo là bình thường.
+## Cấu trúc thư mục
+```text
+.
+├── README.md
+├── demo/
+│   └── day1_checks.sql
+├── docs/
+└── sql/
+    ├── 01_schema.sql
+    └── 06_seed.sql
+```
 
-## Kết quả mong đợi
-- **Số bảng**: 9 bảng
-- **Số dòng dữ liệu mẫu (seed)**:
-  - `CURRENCY`: 2
-  - `ROLE`: 4
-  - `PERMISSION`: 14
-  - `ROLE_PERMISSION`: 19
-  - `APP_USER`: 6
-  - `USER_ROLE`: 6
-  - `ACCOUNT`: 6
-  - `BALANCE_HISTORY`: 5
-  - `TRANSFER`: 0
-- **Kiểm tra Phần A (`demo/day1_checks.sql`)**: 12/12 lệnh sai bị từ chối đúng dự kiến
-- **Đối soát BR8**: trả về rỗng (0 dòng)
-- **Chỉ mục (NFR4)**: 3 chỉ mục (`idx_bh_account_changed`, `idx_transfer_from_created`, `idx_transfer_to_created`)
-- **Ràng buộc `CHECK`**: tổng 12 ràng buộc `CHECK`
-
-## Trạng thái tiến độ
-- **Ngày 1**: Hoàn thành (schema, seed, kiểm tra ràng buộc).
-- **Ngày 2 trở đi**: Trigger, hàm phân quyền, thủ tục, báo cáo, demo.
+## Nhóm thực hiện
+Nhóm 5 – Môn Cơ sở dữ liệu.
