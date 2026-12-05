@@ -113,17 +113,49 @@ Kết quả đúng khi kiểm tra:
 - Có 7 trigger và 2 hàm trong `bank_db`.
 - Dữ liệu trở về nguyên trạng sau `ROLLBACK`.
 
+## Ngày 3 – Thủ tục lưu trữ
+
+Các thủ tục quản trị kiểm tra quyền bằng `fn_has_permission` trước khi ghi dữ liệu và phát sinh lỗi qua `SIGNAL`.
+
+### Thủ tục quản trị
+| Thủ tục | Mô tả | Quyền cần có |
+| :--- | :--- | :--- |
+| `sp_register_user` | Tạo người dùng mới và gán vai trò mặc định `CUSTOMER` trong cùng giao dịch | `('USER', 'MANAGE')` |
+| `sp_open_account` | Mở tài khoản mới với số dư `0` và trạng thái `ACTIVE` | `('ACCOUNT', 'OPEN')` |
+| `sp_set_account_status` | Đổi trạng thái tài khoản sang `ACTIVE`, `FROZEN` hoặc `CLOSED` | `('ACCOUNT', 'FREEZE')` cho `ACTIVE`/`FROZEN`; `('ACCOUNT', 'CLOSE')` cho `CLOSED` |
+| `sp_assign_role` | Gán thêm vai trò cho người dùng | `('ROLE', 'ASSIGN')` |
+
+### Quy ước thông báo lỗi
+- Nhãn `AUTH:`, `INPUT:`, `STATE:`: lỗi nghiệp vụ kiểm tra quyền, dữ liệu đầu vào hoặc trạng thái bên trong thủ tục.
+- Nhãn `BRx:`: lỗi quy tắc nghiệp vụ do trigger chặn (ví dụ `BR12` khi đóng tài khoản còn số dư).
+- Lỗi ràng buộc `UNIQUE` / `CHECK`: do MySQL tự báo (ví dụ trùng mã khóa `1062` cho `BR10`, `BR11`).
+
+### Chạy
+Trong dấu nhắc `mysql>`, sau khi nạp `01_schema.sql`, `06_seed.sql`, `02_functions.sql` và `02_triggers.sql`, chạy:
+```sql
+source sql/03_procedures_admin.sql
+```
+
+### Kiểm tra
+Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy:
+```sql
+source demo/day3_admin_checks.sql
+```
+> **Lưu ý**: `demo/day3_admin_checks.sql` làm thay đổi dữ liệu thật vì các thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
+
 ## Cấu trúc thư mục
 ```text
 .
 ├── README.md
 ├── demo/
 │   ├── day1_checks.sql
-│   └── day2_checks.sql
+│   ├── day2_checks.sql
+│   └── day3_admin_checks.sql
 ├── docs/
 └── sql/
     ├── 01_schema.sql
     ├── 02_functions.sql
     ├── 02_triggers.sql
+    ├── 03_procedures_admin.sql
     └── 06_seed.sql
 ```
