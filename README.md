@@ -19,7 +19,7 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
    ```
    > **Ghi chú**: Cờ `--force` giúp các lệnh cố tình sai trong file kiểm tra không làm dừng quá trình chạy file.
 
-## Ngày 1 – Lược đồ và dữ liệu mẫu
+## Lược đồ và dữ liệu mẫu
 
 ### Mô hình dữ liệu
 | Bảng | Vai trò | Khóa chính |
@@ -71,7 +71,7 @@ Kết quả đúng khi kiểm tra:
 - Có 3 chỉ mục (`idx_bh_account_changed` trên lịch sử số dư theo thời gian, `idx_transfer_from_created` và `idx_transfer_to_created` trên giao dịch theo tài khoản nguồn và đích).
 - Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `demo/day1_checks.sql`.
 
-## Ngày 2 – Hàm kiểm tra quyền và trigger
+## Hàm kiểm tra quyền và trigger
 
 ### Hàm kiểm tra
 | Tên hàm | Mô tả |
@@ -113,7 +113,7 @@ Kết quả đúng khi kiểm tra:
 - Có 7 trigger và 2 hàm trong `bank_db`.
 - Dữ liệu trở về nguyên trạng sau `ROLLBACK`.
 
-## Ngày 3 – Thủ tục lưu trữ
+## Thủ tục lưu trữ
 
 Các thủ tục quản trị kiểm tra quyền bằng `fn_has_permission` trước khi ghi dữ liệu và phát sinh lỗi qua `SIGNAL`.
 
