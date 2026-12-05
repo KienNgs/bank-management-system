@@ -1,4 +1,4 @@
-# Cơ sở dữ liệu quản lý tài khoản và chuyển tiền ngân hàng (Nhóm 5)
+# Cơ sở dữ liệu quản lý tài khoản và chuyển tiền ngân hàng
 
 ## Công nghệ
 - MySQL 8.0.16 trở lên (đã thử trên 9.7.0)
