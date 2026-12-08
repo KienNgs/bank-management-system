@@ -1,0 +1,121 @@
+digraph bank {
+    graph [rankdir=LR, splines=spline, nodesep=0.55, ranksep=1.1, pad=0.5, bgcolor="white",
+        fontname="DejaVu Sans", label=<<FONT POINT-SIZE="26"><B>Bank Management System – Database Schema</B></FONT><BR/><FONT POINT-SIZE="13" COLOR="#57606a">9 tables · PK = primary key · FK = foreign key · UQ = unique · amounts stored as BIGINT in the currency's smallest unit</FONT>>,
+        labelloc=t];
+    node  [shape=plaintext, fontname="DejaVu Sans", fontsize=12];
+    edge  [fontname="DejaVu Sans", fontsize=11, color="#57606a", penwidth=1.4, arrowsize=0.9, dir=both];
+
+    // -------- helpers: header colors per domain --------
+    app_user [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#1f6feb">
+        <TR><TD BGCOLOR="#1f6feb" COLSPAN="3"><FONT COLOR="white"><B>APP_USER</B></FONT></TD></TR>
+        <TR><TD PORT="user_id_l" ALIGN="LEFT"><B>🔑 user_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="user_id_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">full_name</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(100)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">email</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(100)</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#8250df">UQ</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">phone</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(15)</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#8250df">UQ</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">password_hash</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(255)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">created_at</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">DATETIME</FONT></TD><TD></TD></TR>
+    </TABLE>>];
+
+    currency [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#1f6feb">
+        <TR><TD BGCOLOR="#1f6feb" COLSPAN="3"><FONT COLOR="white"><B>CURRENCY</B></FONT></TD></TR>
+        <TR><TD PORT="code_l" ALIGN="LEFT"><B>🔑 currency_code</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">CHAR(3)</FONT></TD><TD PORT="code_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">name</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(50)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">symbol</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(5)</FONT></TD><TD></TD></TR>
+    </TABLE>>];
+
+    account [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#1a7f37">
+        <TR><TD BGCOLOR="#1a7f37" COLSPAN="3"><FONT COLOR="white"><B>ACCOUNT</B></FONT></TD></TR>
+        <TR><TD PORT="acc_l" ALIGN="LEFT"><B>🔑 account_number</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(20)</FONT></TD><TD PORT="acc_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT></TD></TR>
+        <TR><TD PORT="user_id_l" ALIGN="LEFT">user_id</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="user_id_r" ALIGN="LEFT"><FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD PORT="cur_l" ALIGN="LEFT">currency_code</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">CHAR(3)</FONT></TD><TD PORT="cur_r" ALIGN="LEFT"><FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">account_type</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(10)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">balance</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">BIGINT</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">≥0</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(10)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">opened_at</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">DATETIME</FONT></TD><TD></TD></TR>
+        <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#f6f8fa"><FONT POINT-SIZE="10">UQ (user_id, currency_code)<BR ALIGN="LEFT"/>type: CHECKING | SAVINGS<BR ALIGN="LEFT"/>status: ACTIVE | FROZEN | CLOSED<BR ALIGN="LEFT"/></FONT></TD></TR>
+    </TABLE>>];
+
+    transfer [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#1a7f37">
+        <TR><TD BGCOLOR="#1a7f37" COLSPAN="3"><FONT COLOR="white"><B>TRANSFER</B></FONT></TD></TR>
+        <TR><TD PORT="tid_l" ALIGN="LEFT"><B>🔑 transfer_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">BIGINT</FONT></TD><TD PORT="tid_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT></TD></TR>
+        <TR><TD PORT="from_l" ALIGN="LEFT">from_account</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(20)</FONT></TD><TD PORT="from_r" ALIGN="LEFT"><FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD PORT="to_l" ALIGN="LEFT">to_account</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(20)</FONT></TD><TD PORT="to_r" ALIGN="LEFT"><FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">amount</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">BIGINT</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">&gt;0</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(10)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">description</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(255)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">idempotency_key</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(64)</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#8250df">UQ</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">created_at</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">DATETIME</FONT></TD><TD></TD></TR>
+        <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#f6f8fa"><FONT POINT-SIZE="10">status: PENDING | SUCCESS | FAILED<BR ALIGN="LEFT"/>from_account ≠ to_account, same currency<BR ALIGN="LEFT"/></FONT></TD></TR>
+    </TABLE>>];
+
+    history [label=<
+    <TABLE BORDER="3" STYLE="" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#1a7f37">
+        <TR><TD BGCOLOR="#1a7f37" COLSPAN="3"><FONT COLOR="white"><B>BALANCE_HISTORY</B>  <FONT POINT-SIZE="10">(weak entity)</FONT></FONT></TD></TR>
+        <TR><TD PORT="acc_l" ALIGN="LEFT"><B>🔑 account_number</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(20)</FONT></TD><TD PORT="acc_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT>, <FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>🔑 entry_no</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">entry_type</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(10)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">change_amount</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">BIGINT</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">&gt;0</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">balance_before</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">BIGINT</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">balance_after</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">BIGINT</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">changed_at</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">DATETIME</FONT></TD><TD></TD></TR>
+        <TR><TD PORT="tid_l" ALIGN="LEFT">transfer_id</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">BIGINT</FONT></TD><TD PORT="tid_r" ALIGN="LEFT"><FONT COLOR="#0969da">FK</FONT>, null</TD></TR>
+        <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#f6f8fa"><FONT POINT-SIZE="10">type: DEBIT | CREDIT | DEPOSIT | WITHDRAW<BR ALIGN="LEFT"/>DEBIT/CREDIT → transfer_id NOT NULL; DEPOSIT/WITHDRAW → NULL<BR ALIGN="LEFT"/>balance_after = balance_before ± change_amount<BR ALIGN="LEFT"/>append-only (no UPDATE / DELETE)<BR ALIGN="LEFT"/></FONT></TD></TR>
+    </TABLE>>];
+
+    user_role [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#bc4c00">
+        <TR><TD BGCOLOR="#bc4c00" COLSPAN="3"><FONT COLOR="white"><B>USER_ROLE</B></FONT></TD></TR>
+        <TR><TD PORT="user_id_l" ALIGN="LEFT"><B>🔑 user_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="user_id_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT>, <FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD PORT="role_id_l" ALIGN="LEFT"><B>🔑 role_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="role_id_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT>, <FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">assigned_at</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">DATETIME</FONT></TD><TD></TD></TR>
+    </TABLE>>];
+
+    role [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#bc4c00">
+        <TR><TD BGCOLOR="#bc4c00" COLSPAN="3"><FONT COLOR="white"><B>ROLE</B></FONT></TD></TR>
+        <TR><TD PORT="role_id_l" ALIGN="LEFT"><B>🔑 role_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="role_id_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">role_name</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(30)</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#8250df">UQ</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">description</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(255)</FONT></TD><TD></TD></TR>
+        <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#f6f8fa"><FONT POINT-SIZE="10">CUSTOMER | TELLER | AUDITOR | ADMIN<BR ALIGN="LEFT"/></FONT></TD></TR>
+    </TABLE>>];
+
+    role_perm [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#bc4c00">
+        <TR><TD BGCOLOR="#bc4c00" COLSPAN="3"><FONT COLOR="white"><B>ROLE_PERMISSION</B></FONT></TD></TR>
+        <TR><TD PORT="role_id_l" ALIGN="LEFT"><B>🔑 role_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="role_id_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT>, <FONT COLOR="#0969da">FK</FONT></TD></TR>
+        <TR><TD PORT="pid_l" ALIGN="LEFT"><B>🔑 permission_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="pid_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT>, <FONT COLOR="#0969da">FK</FONT></TD></TR>
+    </TABLE>>];
+
+    permission [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#bc4c00">
+        <TR><TD BGCOLOR="#bc4c00" COLSPAN="3"><FONT COLOR="white"><B>PERMISSION</B></FONT></TD></TR>
+        <TR><TD PORT="pid_l" ALIGN="LEFT"><B>🔑 permission_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">INT</FONT></TD><TD PORT="pid_r" ALIGN="LEFT"><FONT COLOR="#cf222e">PK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">resource</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(30)</FONT></TD><TD></TD></TR>
+        <TR><TD ALIGN="LEFT">action</TD><TD ALIGN="LEFT"><FONT COLOR="#57606a">VARCHAR(30)</FONT></TD><TD></TD></TR>
+        <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#f6f8fa"><FONT POINT-SIZE="10">UQ (resource, action)<BR ALIGN="LEFT"/></FONT></TD></TR>
+    </TABLE>>];
+
+    // -------- relationships (crow's foot: tee = one, crow = many) --------
+    // arrowtail at the "one" side (tail), arrowhead at "many" side (head)
+    app_user:user_id_r:e  -> account:user_id_l:w  [arrowtail=teetee, arrowhead=crowodot, label=" OWNS "];
+    currency:code_r:e     -> account:cur_l:w      [arrowtail=teetee, arrowhead=crowodot, label=" IN_CURRENCY "];
+    account:acc_r:e       -> transfer:from_l:w    [arrowtail=teetee, arrowhead=crowodot, label=" SENDS "];
+    account:acc_r:e       -> transfer:to_l:w      [arrowtail=teetee, arrowhead=crowodot, label=" RECEIVES "];
+    account:acc_r:e       -> history:acc_l:w      [arrowtail=teetee, arrowhead=crowodot, label=" HAS_HISTORY ", penwidth=2.4, color="#1a7f37"];
+    transfer:tid_r:e      -> history:tid_l:w      [arrowtail=teeodot, arrowhead=crowodot, label=" GENERATES ", style=dashed];
+
+    app_user:user_id_r:e  -> user_role:user_id_l:w [arrowtail=teetee, arrowhead=crowodot, label=" HAS_ROLE "];
+    user_role:role_id_r:e -> role:role_id_l:w      [arrowtail=crowodot, arrowhead=teetee];
+    role:role_id_r:e      -> role_perm:role_id_l:w [arrowtail=teetee, arrowhead=crowodot, label=" GRANTS "];
+    role_perm:pid_r:e     -> permission:pid_l:w    [arrowtail=crowodot, arrowhead=teetee];
+
+    // layout hints
+    {rank=same; app_user; currency}
+    {rank=same; account; user_role}
+    {rank=same; transfer; role}
+    {rank=same; history; role_perm; }
+}

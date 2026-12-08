@@ -1,0 +1,112 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  body { margin:0; background:#fff; font-family:"Liberation Sans", Arial, sans-serif; }
+  #canvas { position:relative; width:1580px; height:490px; background:#fff; }
+  svg#lines { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:2; }
+  .tbl { position:absolute; border:1px solid #aaa; background:#fff; z-index:1; font-size:12.5px; color:#333; }
+  .hdr { display:flex; align-items:center; gap:4px; height:24px; padding:0 8px 0 3px; border-bottom:1px solid #aaa; background:#fff; }
+  .hdr .v { width:16px; height:16px; background:#1f6fe0; color:#fff; font:bold 12px/16px "Liberation Sans",Arial; text-align:center; border-radius:2px; }
+  .hdr .g { width:16px; height:16px; background:#e3f0fb; border-radius:2px; display:flex; align-items:center; justify-content:center; }
+  .hdr .t { flex:1; text-align:right; white-space:nowrap; }
+  .hdr .db { color:#999; }
+  .hdr .nm { font-weight:bold; color:#222; }
+  .row { display:flex; align-items:center; height:21px; padding:0 8px 0 6px; white-space:nowrap; }
+  .row:nth-child(odd) { background:#e5e5e5; }   /* header is child 1, so 2nd column row is grey */
+  .ic { width:14px; margin-right:5px; display:flex; justify-content:center; }
+  .num { color:#3446c4; font-weight:bold; font-size:12px; }
+</style></head>
+<body>
+<div id="canvas"><svg id="lines"></svg></div>
+
+<script>
+const DB = "bank_db";
+const ICON = {
+  pk:  `<svg width="9" height="13" viewBox="0 0 9 13"><circle cx="4.5" cy="3.5" r="3" fill="#d9b44a" stroke="#8a6d1f" stroke-width="0.9"/><circle cx="4.5" cy="3" r="1" fill="#fff"/><rect x="3.6" y="6" width="1.8" height="6.3" fill="#c9a23c" stroke="#8a6d1f" stroke-width="0.6"/><rect x="5.3" y="9" width="1.6" height="1.2" fill="#8a6d1f"/></svg>`,
+  num: `<span class="num">#</span>`,
+  str: `<svg width="11" height="11" viewBox="0 0 11 11"><rect x="0.5" y="0.5" width="10" height="10" rx="5" fill="#f2f2f2" stroke="#9a9a9a"/><line x1="3" y1="4" x2="8" y2="4" stroke="#9a9a9a"/><line x1="3" y1="5.7" x2="8" y2="5.7" stroke="#9a9a9a"/><line x1="3" y1="7.4" x2="7" y2="7.4" stroke="#9a9a9a"/></svg>`,
+  date:`<svg width="11" height="11" viewBox="0 0 11 11"><rect x="0.5" y="1" width="10" height="9.5" fill="#fff" stroke="#6a7fa8"/><rect x="0.5" y="1" width="10" height="2.6" fill="#4a6fb5"/><rect x="2.5" y="5" width="2" height="1.6" fill="#6a7fa8"/><rect x="6.2" y="5" width="2" height="1.6" fill="#6a7fa8"/><rect x="2.5" y="7.6" width="2" height="1.6" fill="#6a7fa8"/></svg>`,
+};
+const GEAR = `<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.6" fill="none" stroke="#4a90d9" stroke-width="2.2" stroke-dasharray="2 1.3"/><circle cx="6" cy="6" r="1.6" fill="#4a90d9"/></svg>`;
+
+// [name, type, icon]
+const T = {
+  APP_USER: { x:30, y:30, cols:[
+    ["user_id","int(11)","pk"],["full_name","varchar(100)","str"],["email","varchar(100)","pk"],
+    ["phone","varchar(15)","pk"],["password_hash","varchar(255)","str"],["created_at","datetime","date"]]},
+  USER_ROLE: { x:390, y:30, cols:[
+    ["user_id","int(11)","pk"],["role_id","int(11)","pk"],["assigned_at","datetime","date"]]},
+  ROLE: { x:720, y:30, cols:[
+    ["role_id","int(11)","pk"],["role_name","varchar(30)","pk"],["description","varchar(255)","str"]]},
+  ROLE_PERMISSION: { x:1040, y:30, cols:[
+    ["role_id","int(11)","pk"],["permission_id","int(11)","pk"]]},
+  PERMISSION: { x:1300, y:120, cols:[
+    ["permission_id","int(11)","pk"],["resource","varchar(30)","pk"],["action","varchar(30)","pk"]]},
+  CURRENCY: { x:30, y:270, cols:[
+    ["currency_code","char(3)","pk"],["name","varchar(50)","str"],["symbol","varchar(5)","str"]]},
+  ACCOUNT: { x:340, y:250, cols:[
+    ["account_number","varchar(20)","pk"],["user_id","int(11)","pk"],["currency_code","char(3)","pk"],
+    ["account_type","varchar(10)","str"],["balance","bigint(20)","num"],["status","varchar(10)","str"],
+    ["opened_at","datetime","date"]]},
+  TRANSFER: { x:720, y:250, cols:[
+    ["transfer_id","bigint(20)","pk"],["from_account","varchar(20)","str"],["to_account","varchar(20)","str"],
+    ["amount","bigint(20)","num"],["status","varchar(10)","str"],["description","varchar(255)","str"],
+    ["idempotency_key","varchar(64)","pk"],["created_at","datetime","date"]]},
+  BALANCE_HISTORY: { x:1110, y:250, cols:[
+    ["account_number","varchar(20)","pk"],["entry_no","int(11)","pk"],["entry_type","varchar(10)","str"],
+    ["change_amount","bigint(20)","num"],["balance_before","bigint(20)","num"],["balance_after","bigint(20)","num"],
+    ["changed_at","datetime","date"],["transfer_id","bigint(20)","num"]]},
+};
+
+const canvas = document.getElementById("canvas");
+for (const [name, t] of Object.entries(T)) {
+  const d = document.createElement("div");
+  d.className = "tbl"; d.id = name; d.style.left = t.x+"px"; d.style.top = t.y+"px";
+  d.innerHTML = `<div class="hdr"><div class="v">v</div><div class="g">${GEAR}</div>
+     <div class="t"><span class="db">${DB} </span><span class="nm">${name}</span></div></div>` +
+    t.cols.map(c => `<div class="row" data-col="${c[0]}"><span class="ic">${ICON[c[2]]}</span>${c[0]} : ${c[1]}</div>`).join("");
+  canvas.appendChild(d);
+}
+
+function anchor(tbl, col, side) {
+  const el = document.querySelector(`#${tbl} .row[data-col="${col}"]`);
+  const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+  return { x: (side === "L" ? r.left : r.right) - c.left + (side === "L" ? -0.5 : 0.5), y: r.top - c.top + r.height/2 };
+}
+
+// FK side -> PK side. opts: midX (x of vertical segment), viaY (detour level), outA/outB stub lengths
+const REL = [
+  ["USER_ROLE","user_id","L","APP_USER","user_id","R","#c8c84a",{}],
+  ["USER_ROLE","role_id","R","ROLE","role_id","L","#33b833",{}],
+  ["ROLE_PERMISSION","role_id","L","ROLE","role_id","R","#3a3ad6",{}],
+  ["ROLE_PERMISSION","permission_id","R","PERMISSION","permission_id","R","#d23fd2",{midX:"auto+22"}],
+  ["ACCOUNT","user_id","L","APP_USER","user_id","R","#38c8c8",{midX:310}],
+  ["ACCOUNT","currency_code","L","CURRENCY","currency_code","R","#e0902a",{midX:300}],
+  ["TRANSFER","from_account","L","ACCOUNT","account_number","R","#3a3ad6",{midX:680}],
+  ["TRANSFER","to_account","L","ACCOUNT","account_number","R","#33b833",{midX:695}],
+  ["BALANCE_HISTORY","account_number","L","ACCOUNT","account_number","R","#d23fd2",{midX:1080, viaY:225, midX2:665}],
+  ["BALANCE_HISTORY","transfer_id","L","TRANSFER","transfer_id","R","#c8c84a",{midX:1065}],
+];
+
+const svg = document.getElementById("lines");
+const NS = "http://www.w3.org/2000/svg";
+function add(tag, attrs){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); svg.appendChild(e); return e; }
+
+for (const [ta, ca, sa, tb, cb, sb, color, o] of REL) {
+  const A = anchor(ta, ca, sa), B = anchor(tb, cb, sb);
+  let pts;
+  if (o.viaY !== undefined) {
+    pts = [[A.x,A.y],[o.midX,A.y],[o.midX,o.viaY],[o.midX2,o.viaY],[o.midX2,B.y],[B.x,B.y]];
+  } else {
+    let mx = o.midX;
+    if (mx === "auto+22") mx = Math.max(A.x, B.x) + 22;
+    if (mx === undefined) mx = (A.x + B.x) / 2;
+    pts = [[A.x,A.y],[mx,A.y],[mx,B.y],[B.x,B.y]];
+  }
+  add("polyline",{points:pts.map(p=>p.join(",")).join(" "), fill:"none", stroke:color, "stroke-width":1.6});
+  // FK end: small dot ; PK end: arrow-ish dot like phpMyAdmin
+  add("circle",{cx:A.x + (sa==="L"?-4:4), cy:A.y, r:3.6, fill:color});
+  add("circle",{cx:B.x + (sb==="L"?-4:4), cy:B.y, r:3.6, fill:color});
+}
+</script>
+</body></html>

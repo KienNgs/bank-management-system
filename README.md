@@ -243,6 +243,8 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 │   ├── security_checks.sql
 │   └── transfer_checks.sql
 ├── docs/
+│   ├── erd.dot
+│   └── erd.html
 └── sql/
     ├── 01_schema.sql
     ├── 02_functions.sql
