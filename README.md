@@ -177,6 +177,39 @@ source demo/report_checks.sql
 ```
 > **Lưu ý**: `demo/report_checks.sql` có gọi thủ tục giao dịch để dựng dữ liệu kiểm tra nên khi chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
+## Phân quyền cơ sở dữ liệu
+
+Người dùng ứng dụng không thao tác trực tiếp lên bảng: các MySQL role không được cấp quyền `SELECT`, `INSERT`, `UPDATE`, `DELETE` trên bảng của `bank_db`. Mọi thay đổi dữ liệu đi qua thủ tục lưu trữ được cấp `EXECUTE` theo nguyên tắc tối thiểu (các thủ tục chạy theo `SQL SECURITY DEFINER` mặc định nên người gọi không cần quyền trên bảng hay hàm kiểm tra quyền).
+
+### Role và quyền được cấp
+| Role | Thủ tục được `EXECUTE` | Quyền khác |
+| :--- | :--- | :--- |
+| `role_customer` | `sp_transfer`, `sp_account_statement`, `sp_search_transfers` | Không |
+| `role_teller` | `sp_open_account`, `sp_deposit`, `sp_withdraw`, `sp_account_statement`, `sp_search_transfers` | Không |
+| `role_auditor` | `sp_account_statement`, `sp_search_transfers` | `SELECT` trên view `v_balance_mismatch`; không có quyền ghi |
+| `role_admin` | `sp_register_user`, `sp_open_account`, `sp_set_account_status`, `sp_assign_role` | Không |
+
+Bốn tài khoản demo `app_customer`, `app_teller`, `app_auditor`, `app_admin` (`@'localhost'`) được gán lần lượt bốn role trên và có role mặc định tương ứng. Mật khẩu demo nằm trong `sql/05_security.sql`, chỉ dùng cho demo và cần đổi khi triển khai thật.
+
+### Chạy
+Chạy bằng tài khoản quản trị (root), sau khi nạp các file schema, seed, hàm, trigger, thủ tục và báo cáo:
+```sql
+source sql/05_security.sql
+```
+
+### Kiểm tra
+Nạp mới từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó chạy từng phần của `demo/security_checks.sql` bằng tài khoản tương ứng:
+```bash
+mysql -u root -p --force --table             # Phần A: SHOW GRANTS
+mysql -u app_customer -p --force --table     # Phần B
+mysql -u app_teller -p --force --table       # Phần C
+mysql -u app_auditor -p --force --table      # Phần D
+mysql -u app_admin -p --force --table        # Phần E
+```
+Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1370` cho thủ tục). File kiểm tra làm thay đổi dữ liệu thật nên chạy lại phải nạp lại từ `sql/01_schema.sql`.
+
+> **Giới hạn đã biết**: `p_actor_id` do tầng ứng dụng đã xác thực người dùng cuối truyền vào; tầng cơ sở dữ liệu không xác thực người dùng cuối (đăng nhập, phiên nằm ngoài phạm vi). Trong triển khai thật, mỗi tài khoản MySQL ở trên là tài khoản dịch vụ của backend, không phải của từng khách hàng.
+
 ## Cấu trúc thư mục
 ```text
 .
@@ -186,6 +219,7 @@ source demo/report_checks.sql
 │   ├── checks_1.sql
 │   ├── checks_2.sql
 │   ├── report_checks.sql
+│   ├── security_checks.sql
 │   └── transfer_checks.sql
 ├── docs/
 └── sql/
@@ -196,5 +230,6 @@ source demo/report_checks.sql
     ├── 03_procedures_money.sql
     ├── 03_procedures_transfer.sql
     ├── 04_reports.sql
+    ├── 05_security.sql
     └── 06_seed.sql
 ```
