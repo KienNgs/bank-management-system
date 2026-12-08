@@ -22,6 +22,9 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
 ## Lược đồ và dữ liệu mẫu
 
 ### Mô hình dữ liệu
+
+![Sơ đồ CSDL bank_db](docs/erd.png)
+
 | Bảng | Vai trò | Khóa chính |
 | :--- | :--- | :--- |
 | `APP_USER` | Lưu thông tin người dùng và mật khẩu băm | `user_id` |
@@ -243,8 +246,7 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 │   ├── security_checks.sql
 │   └── transfer_checks.sql
 ├── docs/
-│   ├── erd.dot
-│   └── erd.html
+│   └── erd.png
 └── sql/
     ├── 01_schema.sql
     ├── 02_functions.sql
