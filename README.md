@@ -217,7 +217,7 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 
 > **Giới hạn đã biết**: `p_actor_id` do tầng ứng dụng đã xác thực người dùng cuối truyền vào; tầng cơ sở dữ liệu không xác thực người dùng cuối (đăng nhập, phiên nằm ngoài phạm vi). Trong triển khai thật, mỗi tài khoản MySQL ở trên là tài khoản dịch vụ của backend, không phải của từng khách hàng.
 
-## Kịch bản trình diễn
+## DEMO
 
 File `demo/demo.sql` tổng hợp kịch bản trình diễn bảo vệ đồ án gồm 11 bước.
 
