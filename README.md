@@ -115,47 +115,60 @@ Kết quả đúng khi kiểm tra:
 
 ## Thủ tục lưu trữ
 
-Các thủ tục quản trị kiểm tra quyền bằng `fn_has_permission` trước khi ghi dữ liệu và phát sinh lỗi qua `SIGNAL`.
+Các thủ tục kiểm tra quyền bằng `fn_has_permission` trước khi ghi dữ liệu và phát sinh lỗi qua `SIGNAL`.
 
-### Thủ tục quản trị
+### Danh sách thủ tục
 | Thủ tục | Mô tả | Quyền cần có |
 | :--- | :--- | :--- |
 | `sp_register_user` | Tạo người dùng mới và gán vai trò mặc định `CUSTOMER` trong cùng giao dịch | `('USER', 'MANAGE')` |
 | `sp_open_account` | Mở tài khoản mới với số dư `0` và trạng thái `ACTIVE` | `('ACCOUNT', 'OPEN')` |
 | `sp_set_account_status` | Đổi trạng thái tài khoản sang `ACTIVE`, `FROZEN` hoặc `CLOSED` | `('ACCOUNT', 'FREEZE')` cho `ACTIVE`/`FROZEN`; `('ACCOUNT', 'CLOSE')` cho `CLOSED` |
 | `sp_assign_role` | Gán thêm vai trò cho người dùng | `('ROLE', 'ASSIGN')` |
+| `sp_deposit` | Nạp tiền vào tài khoản và ghi nhận lịch sử `DEPOSIT` trong cùng giao dịch | `('DEPOSIT', 'CREATE')` |
+| `sp_withdraw` | Rút tiền từ tài khoản (kiểm tra đủ số dư) và ghi nhận lịch sử `WITHDRAW` trong cùng giao dịch | `('WITHDRAW', 'CREATE')` |
+| `sp_transfer` | Chuyển tiền nguyên tử giữa hai tài khoản cùng loại tiền: khóa hai tài khoản theo thứ tự số tài khoản tăng dần; gửi lại cùng `idempotency_key` không trừ tiền lần nữa; lần bị từ chối vì nghiệp vụ được ghi lại bằng dòng trạng thái `FAILED`; tự thử lại tối đa 3 lần khi bế tắc | `('TRANSFER', 'CREATE')` và sở hữu tài khoản nguồn (`fn_owns_account`) |
 
 ### Quy ước thông báo lỗi
 - Nhãn `AUTH:`, `INPUT:`, `STATE:`: lỗi nghiệp vụ kiểm tra quyền, dữ liệu đầu vào hoặc trạng thái bên trong thủ tục.
-- Nhãn `BRx:`: lỗi quy tắc nghiệp vụ do trigger chặn (ví dụ `BR12` khi đóng tài khoản còn số dư).
+- Nhãn `BRx:`: lỗi quy tắc nghiệp vụ do trigger chặn (ví dụ `BR4`, `BR12`).
 - Lỗi ràng buộc `UNIQUE` / `CHECK`: do MySQL tự báo (ví dụ trùng mã khóa `1062` cho `BR10`, `BR11`).
 
 ### Chạy
-Trong dấu nhắc `mysql>`, sau khi nạp `01_schema.sql`, `06_seed.sql`, `02_functions.sql` và `02_triggers.sql`, chạy:
+Trong dấu nhắc `mysql>`, nạp theo đúng thứ tự:
 ```sql
+source sql/01_schema.sql
+source sql/06_seed.sql
+source sql/02_functions.sql
+source sql/02_triggers.sql
 source sql/03_procedures_admin.sql
+source sql/03_procedures_money.sql
+source sql/03_procedures_transfer.sql
 ```
 
 ### Kiểm tra
-Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy:
+Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy các kịch bản kiểm tra thủ tục:
 ```sql
 source demo/admin_checks.sql
+source demo/transfer_checks.sql
 ```
-> **Lưu ý**: `demo/admin_checks.sql` làm thay đổi dữ liệu thật vì các thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
+> **Lưu ý**: Các file kiểm tra thủ tục (`demo/admin_checks.sql`, `demo/transfer_checks.sql`) làm thay đổi dữ liệu thật vì thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
 ## Cấu trúc thư mục
 ```text
 .
 ├── README.md
 ├── demo/
+│   ├── admin_checks.sql
 │   ├── checks_1.sql
 │   ├── checks_2.sql
-│   └── admin_checks.sql
+│   └── transfer_checks.sql
 ├── docs/
 └── sql/
     ├── 01_schema.sql
     ├── 02_functions.sql
     ├── 02_triggers.sql
     ├── 03_procedures_admin.sql
+    ├── 03_procedures_money.sql
+    ├── 03_procedures_transfer.sql
     └── 06_seed.sql
 ```
