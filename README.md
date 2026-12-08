@@ -153,6 +153,30 @@ source demo/transfer_checks.sql
 ```
 > **Lưu ý**: Các file kiểm tra thủ tục (`demo/admin_checks.sql`, `demo/transfer_checks.sql`) làm thay đổi dữ liệu thật vì thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
+## Báo cáo và tra cứu
+
+Các đối tượng báo cáo phục vụ xuất sao kê, lọc giao dịch theo phạm vi phân quyền và đối soát số dư.
+
+### Danh sách đối tượng
+| Đối tượng | Loại | Mô tả | Quyền cần có |
+| :--- | :--- | :--- | :--- |
+| `sp_account_statement` | Thủ tục | Xuất sao kê biến động số dư của tài khoản theo khoảng thời gian `changed_at` | `('HISTORY', 'READ_ALL')` hoặc `('HISTORY', 'READ_OWN')` kèm sở hữu tài khoản |
+| `sp_search_transfers` | Thủ tục | Tra cứu giao dịch chuyển tiền theo trạng thái, loại tiền, khoảng tiền và thời gian | `('TRANSFER', 'READ_ALL')` xem tất cả; `('TRANSFER', 'READ_OWN')` xem giao dịch liên quan |
+| `v_balance_mismatch` | View | Đối soát số dư `ACCOUNT` với `balance_after` của dòng lịch sử mới nhất (trả về rỗng khi khớp BR8) | Đọc trên view |
+
+### Chạy
+Trong dấu nhắc `mysql>`, nạp sau tất cả các file schema, seed, hàm, trigger và thủ tục:
+```sql
+source sql/04_reports.sql
+```
+
+### Kiểm tra
+Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy:
+```sql
+source demo/report_checks.sql
+```
+> **Lưu ý**: `demo/report_checks.sql` có gọi thủ tục giao dịch để dựng dữ liệu kiểm tra nên khi chạy lại phải nạp lại từ `sql/01_schema.sql`.
+
 ## Cấu trúc thư mục
 ```text
 .
@@ -161,6 +185,7 @@ source demo/transfer_checks.sql
 │   ├── admin_checks.sql
 │   ├── checks_1.sql
 │   ├── checks_2.sql
+│   ├── report_checks.sql
 │   └── transfer_checks.sql
 ├── docs/
 └── sql/
@@ -170,5 +195,6 @@ source demo/transfer_checks.sql
     ├── 03_procedures_admin.sql
     ├── 03_procedures_money.sql
     ├── 03_procedures_transfer.sql
+    ├── 04_reports.sql
     └── 06_seed.sql
 ```
