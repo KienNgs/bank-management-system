@@ -7,17 +7,21 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
 - Engine: InnoDB.
 - Bảng mã: `utf8mb4`.
 
-## Bắt đầu
+## Cài đặt nhanh
 1. Clone repository:
    ```bash
    git clone <repo-url>
    cd <repo-dir>
    ```
-2. Tại thư mục gốc của repo, kết nối MySQL:
+2. Nạp toàn bộ cơ sở dữ liệu bằng `sql/install.sql` tại thư mục gốc của repo (dùng tài khoản `root`):
    ```bash
-   mysql -u <user> -p --force --table
+   mysql -u root -p --commands --force < sql/install.sql
    ```
-   > **Ghi chú**: Cờ `--force` giúp các lệnh cố tình sai trong file kiểm tra không làm dừng quá trình chạy file.
+   Hoặc mở `mysql` client (`mysql -u <user> -p --force --table`) rồi chạy trong dấu nhắc `mysql>`:
+   ```sql
+   source sql/install.sql
+   ```
+   > **Ghi chú**: Cờ `--force` giúp các lệnh cố tình sai trong file kiểm tra không làm dừng quá trình chạy file. Lệnh `source` trong `sql/install.sql` chỉ dùng được với `mysql` client dòng lệnh (trên MySQL 9.x cần `--commands` khi chạy qua `<`), không dùng được trong một số công cụ đồ họa như MySQL Workbench.
 
 ## Lược đồ và dữ liệu mẫu
 
@@ -213,9 +217,9 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 
 > **Giới hạn đã biết**: `p_actor_id` do tầng ứng dụng đã xác thực người dùng cuối truyền vào; tầng cơ sở dữ liệu không xác thực người dùng cuối (đăng nhập, phiên nằm ngoài phạm vi). Trong triển khai thật, mỗi tài khoản MySQL ở trên là tài khoản dịch vụ của backend, không phải của từng khách hàng.
 
-## DEMO
+## Kịch bản trình diễn
 
-File `demo/demo.sql` tổng hợp kịch bản trình diễn bảo vệ đồ án gồm 11 bước
+File `demo/demo.sql` tổng hợp kịch bản trình diễn bảo vệ đồ án gồm 11 bước.
 
 ### Cách chạy
 Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó đăng nhập bằng tài khoản `root` với cờ `--force --table` và chạy từng đoạn trong MySQL Workbench hoặc `mysql` client (hoặc `source demo/demo.sql`). Để chạy lại từ đầu, nạp lại từ `sql/01_schema.sql`.
@@ -246,7 +250,10 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 │   ├── security_checks.sql
 │   └── transfer_checks.sql
 ├── docs/
-│   └── erd.png
+│   ├── data_dictionary.md
+│   ├── erd.md
+│   ├── erd.png
+│   └── traceability.md
 └── sql/
     ├── 01_schema.sql
     ├── 02_functions.sql
@@ -256,5 +263,12 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
     ├── 03_procedures_transfer.sql
     ├── 04_reports.sql
     ├── 05_security.sql
-    └── 06_seed.sql
+    ├── 06_seed.sql
+    └── install.sql
 ```
+
+## Tài liệu
+- [Sơ đồ thực thể – kết hợp (Mermaid)](docs/erd.md)
+- [Sơ đồ cơ sở dữ liệu (PNG)](docs/erd.png)
+- [Từ điển dữ liệu 9 bảng](docs/data_dictionary.md)
+- [Bảng truy vết yêu cầu FR / BR / NFR](docs/traceability.md)
