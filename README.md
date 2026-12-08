@@ -1,6 +1,6 @@
 # Bank Management System
 
-Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, tài khoản, giao dịch chuyển tiền, lịch sử biến động số dư và phân quyền theo vai trò (RBAC). Đây là đề tài bài cuối kì môn Cơ sở dữ liệu của Nhóm 5. Phạm vi dự án chỉ gồm tầng cơ sở dữ liệu.
+Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, tài khoản, giao dịch chuyển tiền, lịch sử biến động số dư và phân quyền theo vai trò (RBAC).
 
 ## Yêu cầu
 - MySQL 8.0.16 trở lên (đã chạy thử trên 9.7.0; từ phiên bản 8.0.16 ràng buộc `CHECK` mới được kiểm tra thực tế).
