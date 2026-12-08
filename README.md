@@ -1,4 +1,4 @@
-# Cơ sở dữ liệu quản lý tài khoản và chuyển tiền ngân hàng
+# Bank Management System
 
 Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, tài khoản, giao dịch chuyển tiền, lịch sử biến động số dư và phân quyền theo vai trò (RBAC). Đây là đề tài bài cuối kì môn Cơ sở dữ liệu của Nhóm 5. Phạm vi dự án chỉ gồm tầng cơ sở dữ liệu.
 
