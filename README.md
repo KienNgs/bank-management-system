@@ -219,7 +219,7 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 
 ## DEMO
 
-File `demo/demo.sql` tổng hợp kịch bản trình diễn bảo vệ đồ án gồm 11 bước.
+File `demo/demo.sql` tổng hợp kịch bản trình diễn bảo vệ dự án gồm 11 bước.
 
 ### Cách chạy
 Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó đăng nhập bằng tài khoản `root` với cờ `--force --table` và chạy từng đoạn trong MySQL Workbench hoặc `mysql` client (hoặc `source demo/demo.sql`). Để chạy lại từ đầu, nạp lại từ `sql/01_schema.sql`.
@@ -271,7 +271,7 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 ```
 
 ## Tài liệu
-- [Báo cáo đồ án cuối kỳ (PDF)](docs/report.pdf)
+- [Báo cáo dự án cuối kỳ (PDF)](docs/report.pdf)
 - [Mã nguồn báo cáo LaTeX (TEX)](docs/report.tex)
 - [Sơ đồ thực thể – kết hợp (Mermaid)](docs/erd.md)
 - [Sơ đồ cơ sở dữ liệu (PNG)](docs/erd.png)
