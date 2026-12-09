@@ -158,3 +158,23 @@ Ràng buộc cấp bảng:
 - `idx_bh_account_changed` trên `BALANCE_HISTORY (account_number, changed_at)`: tăng tốc truy vấn sao kê theo tài khoản và khoảng thời gian.
 - `idx_transfer_from_created` trên `TRANSFER (from_account, created_at)`: tăng tốc tra cứu giao dịch gửi theo thời gian.
 - `idx_transfer_to_created` trên `TRANSFER (to_account, created_at)`: tăng tốc tra cứu giao dịch nhận theo thời gian.
+
+## Phân tích phụ thuộc hàm và chuẩn hóa (BCNF)
+
+Một quan hệ $R$ đạt dạng chuẩn **BCNF** khi và chỉ khi mọi phụ thuộc hàm không tầm thường $X \to Y$ trên $R$ đều có vế trái $X$ là siêu khóa của $R$.
+
+| Quan hệ | Khóa dự tuyển (Candidate Keys) | Phụ thuộc hàm không tầm thường chính | Dạng chuẩn |
+| :--- | :--- | :--- | :--- |
+| `APP_USER` | `{user_id}`, `{email}` (BR10), `{phone}` (BR10) | `user_id -> full_name, email, phone, password_hash, created_at`; `email -> user_id`; `phone -> user_id` | **BCNF** |
+| `CURRENCY` | `{currency_code}` | `currency_code -> name, symbol` | **BCNF** |
+| `ROLE` | `{role_id}`, `{role_name}` | `role_id -> role_name, description`; `role_name -> role_id` | **BCNF** |
+| `PERMISSION` | `{permission_id}`, `{(resource, action)}` | `permission_id -> resource, action`; `(resource, action) -> permission_id` | **BCNF** |
+| `ACCOUNT` | `{account_number}`, `{(user_id, currency_code)}` (BR11) | `account_number -> user_id, currency_code, account_type, balance, status, opened_at`; `(user_id, currency_code) -> account_number` | **BCNF** |
+| `TRANSFER` | `{transfer_id}`, `{idempotency_key}` (BR6) | `transfer_id -> from_account, to_account, amount, status, description, idempotency_key, created_at`; `idempotency_key -> transfer_id` | **BCNF** |
+| `BALANCE_HISTORY` | `{(account_number, entry_no)}` | `(account_number, entry_no) -> entry_type, change_amount, balance_before, balance_after, changed_at, transfer_id` (không phụ thuộc bộ phận) | **BCNF** (theo khóa; xem ghi chú) |
+| `USER_ROLE` | `{(user_id, role_id)}` | `(user_id, role_id) -> assigned_at` | **BCNF** |
+| `ROLE_PERMISSION` | `{(role_id, permission_id)}` | Chỉ có phụ thuộc hàm tầm thường (quan hệ toàn khóa — *all-key*) | **BCNF** |
+
+### Ghi chú thiết kế chuẩn hóa
+1. **Triệt tiêu phụ thuộc bắc cầu trên `TRANSFER`**: Bảng `TRANSFER` chủ động không lưu cột `currency_code` để tránh phụ thuộc bắc cầu `transfer_id -> from_account -> currency_code` (vi phạm 3NF/BCNF). Tính đồng nhất tiền tệ giữa tài khoản nguồn và đích được bảo vệ bởi trigger `trg_transfer_before_insert` (BR5).
+2. **Thuộc tính tính toán có kiểm soát trên `BALANCE_HISTORY`**: Xét trên các thuộc tính độc lập ngữ nghĩa, mọi cột không khóa đều phụ thuộc đầy đủ vào khóa kép `(account_number, entry_no)`. Quan hệ số học `(entry_type, balance_before, change_amount) -> balance_after` (BR8) được lưu trữ có chủ đích theo mô hình sổ cái kế toán để đối soát tức thời $O(1)$ mà không cần cộng dồn từ đầu lịch sử; khoản dư có kiểm soát này không gây dị thường sửa/xóa nhờ `chk_bh_balance_math` kiểm tra khi chèn và cặp trigger bất biến `trg_bh_no_update`, `trg_bh_no_delete` (BR7).

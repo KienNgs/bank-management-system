@@ -5,7 +5,7 @@
 --     source sql/06_seed.sql
 --     source sql/02_functions.sql
 --     source sql/02_triggers.sql
---     source demo/day2_checks.sql
+--     source demo/checks_2.sql
 -- Lưu ý: Phải dùng --force để các lệnh cố tình vi phạm ở Phần B không làm dừng cả file.
 
 USE bank_db;

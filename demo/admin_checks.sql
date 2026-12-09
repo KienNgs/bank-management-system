@@ -6,7 +6,7 @@
 --     source sql/02_functions.sql
 --     source sql/02_triggers.sql
 --     source sql/03_procedures_admin.sql
---     source demo/day3_admin_checks.sql
+--     source demo/admin_checks.sql
 -- LƯU Ý: File này gọi các thủ tục có START TRANSACTION/COMMIT bên trong nên KHÔNG bọc trong
 -- START TRANSACTION ... ROLLBACK ngoài và sẽ làm thay đổi dữ liệu thật.
 -- Nếu muốn chạy lại file này, phải nạp lại từ sql/01_schema.sql.

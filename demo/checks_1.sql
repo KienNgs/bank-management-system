@@ -1,5 +1,5 @@
 -- CÁCH CHẠY:
---   mysql -u root -p --force --table < demo/day1_checks.sql
+--   mysql -u root -p --force --table < demo/checks_1.sql
 -- Lưu ý: Phải dùng tùy chọn --force để các lệnh cố tình vi phạm ở Phần A không làm dừng cả file.
 
 USE bank_db;
@@ -10,17 +10,17 @@ USE bank_db;
 START TRANSACTION;
 
 -- 1. BR1: Số dư tài khoản không âm (balance = -1)
--- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_account_balance_nonneg' violated; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_account_balance_nonneg' violated; ERROR 3819)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000001', 4, 'VND', 'CHECKING', -1, 'ACTIVE');
 
 -- 2. BR2: Số tiền giao dịch phải > 0 (amount = 0)
--- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_transfer_amount_pos' violated; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_transfer_amount_pos' violated; ERROR 3819)
 INSERT INTO TRANSFER (from_account, to_account, amount, status, description, idempotency_key)
 VALUES ('1000000001', '1000000003', 0, 'PENDING', 'Test BR2 amount = 0', 'k-amount-0');
 
 -- 3. BR3: Tài khoản nguồn phải khác tài khoản đích
--- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_transfer_diff_accounts' violated; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_transfer_diff_accounts' violated; ERROR 3819)
 INSERT INTO TRANSFER (from_account, to_account, amount, status, description, idempotency_key)
 VALUES ('1000000001', '1000000001', 100, 'PENDING', 'Test BR3 same account', 'k-same');
 
@@ -30,47 +30,47 @@ INSERT INTO TRANSFER (from_account, to_account, amount, status, description, ide
 VALUES ('1000000001', '1000000003', 1000, 'PENDING', 'Test BR6 valid first insert', 'k-dup');
 
 -- 4b. BR6: Chèn lần hai cùng idempotency_key = 'k-dup'
--- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_transfer_idempotency_key; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_transfer_idempotency_key; ERROR 1062)
 INSERT INTO TRANSFER (from_account, to_account, amount, status, description, idempotency_key)
 VALUES ('1000000001', '1000000003', 2000, 'PENDING', 'Test BR6 duplicate key', 'k-dup');
 
 -- 5. BR10: Trùng email người dùng ('an.nguyen@example.com')
--- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_app_user_email; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_app_user_email; ERROR 1062)
 INSERT INTO APP_USER (full_name, email, phone, password_hash)
 VALUES ('Test Trung Email', 'an.nguyen@example.com', '0999000001', '$2b$12$DemoHashOnlyNotRealPassword12345678901234567890123456');
 
 -- 6. BR10: Trùng số điện thoại ('0901000001')
--- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_app_user_phone; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_app_user_phone; ERROR 1062)
 INSERT INTO APP_USER (full_name, email, phone, password_hash)
 VALUES ('Test Trung Phone', 'new.phone.test@example.com', '0901000001', '$2b$12$DemoHashOnlyNotRealPassword12345678901234567890123456');
 
 -- 7. BR11: Mỗi người dùng tối đa 1 tài khoản cho mỗi loại tiền (user 1 đã có VND)
--- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_account_user_currency; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_account_user_currency; ERROR 1062)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000002', 1, 'VND', 'SAVINGS', 0, 'ACTIVE');
 
 -- 8. BR8: Công thức số dư BALANCE_HISTORY sai (DEPOSIT 100 nhưng balance_after = balance_before)
--- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_bh_balance_math' violated; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_bh_balance_math' violated; ERROR 3819)
 INSERT INTO BALANCE_HISTORY (account_number, entry_no, entry_type, change_amount, balance_before, balance_after, transfer_id)
 VALUES ('1000000001', 2, 'DEPOSIT', 100, 50000000, 50000000, NULL);
 
 -- 9. Ràng buộc liên kết giao dịch: DEBIT nhưng transfer_id IS NULL (BR8 đúng)
--- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_bh_transfer_link' violated; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_bh_transfer_link' violated; ERROR 3819)
 INSERT INTO BALANCE_HISTORY (account_number, entry_no, entry_type, change_amount, balance_before, balance_after, transfer_id)
 VALUES ('1000000001', 2, 'DEBIT', 100, 50000000, 49999900, NULL);
 
 -- 10. Trạng thái tài khoản không hợp lệ (status = 'LOCKED', ngoài ACTIVE/FROZEN/CLOSED)
--- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_account_status' violated; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_account_status' violated; ERROR 3819)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000003', 4, 'VND', 'CHECKING', 0, 'LOCKED');
 
 -- 11. Khóa ngoại: user_id = 999 không tồn tại trong APP_USER
--- KẾT QUẢ MONG ĐỢI: bị từ chối (Foreign key constraint 'fk_account_user' fails; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (Foreign key constraint 'fk_account_user' fails; ERROR 1452)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000004', 999, 'VND', 'CHECKING', 0, 'ACTIVE');
 
 -- 12. Khóa ngoại: currency_code = 'EUR' không tồn tại trong CURRENCY
--- KẾT QUẢ MONG ĐỢI: bị từ chối (Foreign key constraint 'fk_account_currency' fails; chưa chạy thực tế để ghi mã lỗi)
+-- KẾT QUẢ MONG ĐỢI: bị từ chối (Foreign key constraint 'fk_account_currency' fails; ERROR 1452)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000005', 4, 'EUR', 'CHECKING', 0, 'ACTIVE');
 
@@ -125,7 +125,7 @@ SHOW INDEX FROM BALANCE_HISTORY;
 SHOW INDEX FROM TRANSFER;
 
 -- e. Đếm số ràng buộc CHECK trong bank_db
--- KẾT QUẢ MONG ĐỢI: 11 (3 trên ACCOUNT, 3 trên TRANSFER, 5 trên BALANCE_HISTORY; chưa chạy thực tế để xác nhận)
+-- KẾT QUẢ MONG ĐỢI: 12 (3 trên ACCOUNT, 3 trên TRANSFER, 6 trên BALANCE_HISTORY)
 SELECT COUNT(*) AS total_check_constraints
 FROM information_schema.table_constraints
 WHERE table_schema = 'bank_db' AND constraint_type = 'CHECK';

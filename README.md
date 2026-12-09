@@ -10,8 +10,8 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
 ## Cài đặt nhanh
 1. Clone repository:
    ```bash
-   git clone <repo-url>
-   cd <repo-dir>
+   git clone https://github.com/KienNgs/bank-management-system.git
+   cd bank-management-system
    ```
 2. Nạp toàn bộ cơ sở dữ liệu bằng `sql/install.sql` tại thư mục gốc của repo (dùng tài khoản `root`):
    ```bash
@@ -250,6 +250,7 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 │   ├── security_checks.sql
 │   └── transfer_checks.sql
 ├── docs/
+│   ├── HUS.png
 │   ├── data_dictionary.md
 │   ├── erd.md
 │   ├── erd.png
@@ -274,5 +275,5 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 - [Mã nguồn báo cáo LaTeX (TEX)](docs/report.tex)
 - [Sơ đồ thực thể – kết hợp (Mermaid)](docs/erd.md)
 - [Sơ đồ cơ sở dữ liệu (PNG)](docs/erd.png)
-- [Từ điển dữ liệu 9 bảng](docs/data_dictionary.md)
+- [Từ điển dữ liệu & phân tích chuẩn hóa BCNF (9 bảng)](docs/data_dictionary.md)
 - [Bảng truy vết yêu cầu FR / BR / NFR](docs/traceability.md)

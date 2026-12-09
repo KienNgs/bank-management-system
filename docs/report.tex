@@ -369,6 +369,38 @@ Lược đồ \texttt{bank\_db} được thiết kế đạt chuẩn BCNF trên 
 \bottomrule
 \end{longtable}
 
+\subsection{Phân tích phụ thuộc hàm và chứng minh dạng chuẩn BCNF}
+Một lược đồ quan hệ $R$ đạt dạng chuẩn Boyce--Codd (\textbf{BCNF}) khi và chỉ khi với mọi phụ thuộc hàm không tầm thường $X \to Y$ trên $R$, vế trái $X$ đều là một siêu khóa (\emph{superkey}) của $R$. Nhờ các ràng buộc \texttt{PRIMARY KEY} và \texttt{UNIQUE} được khai báo tường minh trong \texttt{sql/01\_schema.sql}, nhiều quan hệ trong \texttt{bank\_db} sở hữu từ hai đến ba khóa dự tuyển (\emph{candidate keys}) tương đương. Bảng~\ref{tab:fd-bcnf} phân tích đầy đủ khóa dự tuyển, tập phụ thuộc hàm chính và dạng chuẩn của cả 9 quan hệ.
+
+\begin{longtable}{@{}P{0.19\textwidth}P{0.23\textwidth}P{0.36\textwidth}P{0.14\textwidth}@{}}
+\caption{Phân tích khóa dự tuyển, phụ thuộc hàm (FD) và dạng chuẩn của 9 bảng trong \texttt{bank\_db}.}
+\label{tab:fd-bcnf}\\
+\toprule
+\textbf{Quan hệ} & \textbf{Khóa dự tuyển} & \textbf{Phụ thuộc hàm không tầm thường chính} & \textbf{Dạng chuẩn} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Quan hệ} & \textbf{Khóa dự tuyển} & \textbf{Phụ thuộc hàm không tầm thường chính} & \textbf{Dạng chuẩn} \\
+\midrule
+\endhead
+\texttt{APP\_USER} & \{\texttt{user\_id}\},\newline \{\texttt{email}\} (\texttt{BR10}),\newline \{\texttt{phone}\} (\texttt{BR10}) & \texttt{user\_id} $\to$ \texttt{full\_name}, \texttt{email}, \texttt{phone}, \texttt{password\_hash}, \texttt{created\_at};\newline \texttt{email} $\to$ \texttt{user\_id};\newline \texttt{phone} $\to$ \texttt{user\_id}. & \textbf{BCNF} \\
+\texttt{CURRENCY} & \{\texttt{currency\_code}\} & \texttt{currency\_code} $\to$ \texttt{name}, \texttt{symbol}. & \textbf{BCNF} \\
+\texttt{ROLE} & \{\texttt{role\_id}\},\newline \{\texttt{role\_name}\} & \texttt{role\_id} $\to$ \texttt{role\_name}, \texttt{description};\newline \texttt{role\_name} $\to$ \texttt{role\_id}. & \textbf{BCNF} \\
+\texttt{PERMISSION} & \{\texttt{permission\_id}\},\newline \{(\texttt{resource}, \texttt{action})\} & \texttt{permission\_id} $\to$ \texttt{resource}, \texttt{action};\newline (\texttt{resource}, \texttt{action}) $\to$ \texttt{permission\_id}. & \textbf{BCNF} \\
+\texttt{ACCOUNT} & \{\texttt{account\_number}\},\newline \{(\texttt{user\_id},\newline \texttt{currency\_code})\} (\texttt{BR11}) & \texttt{account\_number} $\to$ \texttt{user\_id}, \texttt{currency\_code}, \texttt{account\_type}, \texttt{balance}, \texttt{status}, \texttt{opened\_at};\newline (\texttt{user\_id}, \texttt{currency\_code}) $\to$ \texttt{account\_number}. & \textbf{BCNF} \\
+\texttt{TRANSFER} & \{\texttt{transfer\_id}\},\newline \{\texttt{idempotency\_key}\} (\texttt{BR6}) & \texttt{transfer\_id} $\to$ \texttt{from\_account}, \texttt{to\_account}, \texttt{amount}, \texttt{status}, \texttt{description}, \texttt{idempotency\_key}, \texttt{created\_at};\newline \texttt{idempotency\_key} $\to$ \texttt{transfer\_id}. & \textbf{BCNF} \\
+\texttt{BALANCE\_}\newline\texttt{HISTORY} & \{(\texttt{account\_number},\newline \texttt{entry\_no})\} & (\texttt{account\_number}, \texttt{entry\_no}) $\to$ \texttt{entry\_type}, \texttt{change\_amount}, \texttt{balance\_before}, \texttt{balance\_after}, \texttt{changed\_at}, \texttt{transfer\_id} (không phụ thuộc bộ phận). & \textbf{BCNF}\newline (theo khóa;*) \\
+\texttt{USER\_ROLE} & \{(\texttt{user\_id}, \texttt{role\_id})\} & (\texttt{user\_id}, \texttt{role\_id}) $\to$ \texttt{assigned\_at}. & \textbf{BCNF} \\
+\texttt{ROLE\_}\newline\texttt{PERMISSION} & \{(\texttt{role\_id},\newline \texttt{permission\_id})\} & Chỉ có FD tầm thường (quan hệ toàn khóa -- \emph{all-key}). & \textbf{BCNF} \\
+\bottomrule
+\end{longtable}
+
+Hai quyết định thiết kế chuẩn hóa đáng chú ý trong Bảng~\ref{tab:fd-bcnf}:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Loại bỏ phụ thuộc bắc cầu trên \texttt{TRANSFER}:} Lược đồ chủ động không lưu cột \texttt{currency\_code} trong bảng \texttt{TRANSFER}. Nếu lưu cột này, phụ thuộc bắc cầu \texttt{transfer\_id} $\to$ \texttt{from\_account} $\to$ \texttt{currency\_code} sẽ vi phạm 3NF/BCNF và có nguy cơ bất nhất giữa loại tiền của giao dịch với loại tiền của tài khoản. Thay vào đó, tính đồng nhất loại tiền giữa nguồn và đích được cưỡng chế bằng trigger \texttt{trg\_transfer\_before\_insert} (\texttt{BR5}), còn loại tiền khi báo cáo được suy dẫn chuẩn xác qua phép kết nối với \texttt{ACCOUNT}.
+  \item \textbf{Thuộc tính tính toán có kiểm soát trên \texttt{BALANCE\_HISTORY} (*):} Xét trên các thuộc tính độc lập ngữ nghĩa, mọi thuộc tính không khóa đều phụ thuộc đầy đủ vào khóa chính kép (\texttt{account\_number}, \texttt{entry\_no}). Riêng quan hệ số học (\texttt{entry\_type}, \texttt{balance\_before}, \texttt{change\_amount}) $\to$ \texttt{balance\_after} (\texttt{BR8}) là phần lưu trữ dư có chủ đích của mô hình sổ cái kế toán nhằm giúp đối soát số dư tức thời với chi phí $O(1)$ thay vì phải cộng dồn lại từ bút toán đầu tiên. Khoản dư có kiểm soát này hoàn toàn không gây dị thường sửa/xóa (\emph{update/delete anomalies}) nhờ ràng buộc \texttt{chk\_bh\_balance\_math} kiểm tra ngay khi chèn và cặp trigger bất biến \texttt{trg\_bh\_no\_update}, \texttt{trg\_bh\_no\_delete} (\texttt{BR7}) cấm mọi thao tác chỉnh sửa về sau.
+\end{itemize}
+
 \subsection{Cơ chế bảo vệ 12 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR12})}
 Các quy tắc nghiệp vụ được phân tầng thực thi tùy theo phạm vi dữ liệu: ràng buộc nội dòng/nội bảng được cài trực tiếp bằng \texttt{CHECK}/\texttt{UNIQUE} trong \texttt{01\_schema.sql}, ràng buộc liên bảng hoặc chống sửa/xóa được cài bằng 7 trigger trong \texttt{02\_triggers.sql}, còn các quy tắc kiểm tra trạng thái trước giao dịch và đối soát được kết hợp trong thủ tục và view (Bảng~\ref{tab:br-enforcement}).
 
@@ -462,7 +494,7 @@ Toàn bộ mã nguồn SQL được viết theo chuẩn MySQL \texttt{8.0.16+} (
 \texttt{sql/04\_reports.sql}, \texttt{sql/05\_security.sql} & 2 tệp & Tạo 2 thủ tục báo cáo, view \texttt{v\_balance\_mismatch}, 4 MySQL role và 4 tài khoản demo. \\
 \texttt{sql/install.sql} & 1 tệp & Kịch bản cài đặt tự động gọi 9 tệp trên theo đúng thứ tự phụ thuộc bằng lệnh \texttt{source}. \\
 \texttt{demo/*.sql} & 7 tệp & Bộ 6 kịch bản kiểm thử đơn vị/tích hợp (\texttt{checks\_1}, \texttt{checks\_2}, \texttt{admin}, \texttt{transfer}, \texttt{report}, \texttt{security}) và kịch bản trình diễn \texttt{demo.sql}. \\
-\texttt{docs/*}, \texttt{README.md} & 5 tệp & Tài liệu ERD (\texttt{erd.png}, \texttt{erd.md}), từ điển dữ liệu, bảng truy vết \texttt{FR/BR/NFR} và hướng dẫn chạy. \\
+\texttt{docs/*}, \texttt{README.md} & 8 tệp & Sơ đồ ERD (\texttt{erd.png}, \texttt{erd.md}), từ điển dữ liệu \& chuẩn hóa, bảng truy vết, báo cáo (\texttt{report.tex}, \texttt{report.pdf}, \texttt{HUS.png}) và \texttt{README.md}. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -553,13 +585,12 @@ Toàn bộ kịch bản cài đặt và các bộ kiểm thử chức năng, rà
 \texttt{demo/checks\_1.sql} & Ràng buộc lược đồ \& chỉ mục & 12/12 lệnh sai bị từ chối (\texttt{3819}, \texttt{1062}, \texttt{1452}); đủ 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục \texttt{NFR4}; đối soát \texttt{BR8} rỗng. & Đạt \\
 \texttt{demo/checks\_2.sql} & Hàm RBAC \& 7 trigger nghiệp vụ & 15/15 lệnh gọi hàm đúng giá trị; 9/9 lệnh sai bị chặn nhãn \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12}; 6/6 ca hợp lệ thành công; dữ liệu nguyên trạng sau \texttt{ROLLBACK}. & Đạt \\
 \texttt{demo/}\newline\texttt{admin\_checks.sql} & 4 thủ tục quản trị (\texttt{03\_procedures\_}\newline\texttt{admin.sql}) & 19/19 lệnh sai bị từ chối đúng thông báo (\texttt{AUTH:}, \texttt{INPUT:}, \texttt{STATE:}, \texttt{BR12}, \texttt{1062}); 7/7 ca hợp lệ thành công; 4/4 truy vấn tổng kết khớp. & Đạt \\
+\texttt{demo/}\newline\texttt{transfer\_checks.sql} & Thủ tục chuyển tiền \texttt{sp\_transfer} & 9/9 lệnh sai bị chặn đúng nhãn (\texttt{AUTH:}, \texttt{INPUT:}, \texttt{STATE:}); gửi lặp \texttt{key-001} không trừ tiền lần hai; 3 dòng \texttt{FAILED} ghi đúng; tổng số dư \texttt{75.250.000}, \texttt{BR8} rỗng. & Đạt \\
 \texttt{demo/}\newline\texttt{report\_checks.sql} & Báo cáo, lọc giao dịch \& view đối soát & Đủ 8/8 nhóm kiểm tra (sao kê, lọc trạng thái/tiền tệ/khoảng tiền, phân quyền); \texttt{v\_balance\_mismatch} rỗng; tổng 9 thủ tục. & Đạt \\
 \texttt{demo/}\newline\texttt{security\_checks.sql} & 4 MySQL role \& 4 tài khoản \texttt{app\_*} & Chặn mọi truy cập trực tiếp bảng (\texttt{ERROR 1142}) và thủ tục ngoài quyền (\texttt{ERROR 1370}); cho phép đúng thủ tục/view đã cấp. & Đạt \\
 \texttt{demo/demo.sql} & Kịch bản trình diễn 11 bước & Bước 1--10 khớp số liệu thật (\texttt{total\_tables = 9}, 17/17 lệnh sai bị chặn, tổng số dư \texttt{75.550.000}, đối soát \texttt{BR8} rỗng); Bước 11 hướng dẫn chạy 2 phiên. & Đạt (B1--10) \\
 \bottomrule
 \end{longtable}
-
-Ngoài các kịch bản trên, thủ tục \texttt{sp\_transfer} cũng đã có kịch bản kiểm thử chuyên biệt tại \texttt{demo/}\allowbreak\texttt{transfer\_checks.sql} và được kiểm chứng trực tiếp xuyên suốt trong \texttt{demo/}\allowbreak\texttt{report\_checks.sql}, \texttt{demo/}\allowbreak\texttt{security\_checks.sql} và \texttt{demo/demo.sql} (bao gồm ca thành công, chống gửi lặp \texttt{idempotency\_key} và 3 ca từ chối ghi dòng \texttt{FAILED}).
 
 \subsection{Phân tích bảo toàn số dư và đối soát sổ cái}
 Trong kịch bản \texttt{demo/demo.sql}, tổng số dư toàn hệ thống được theo dõi chặt chẽ qua các trạng thái chuyển tiền thành công, giao dịch bị từ chối và giao dịch tiền mặt (Hình~\ref{fig:balance-conservation}). Khi chuyển tiền nội bộ (\texttt{1.000.000} đồng) hoặc khi ba lệnh chuyển tiền vi phạm bị từ chối và ghi dòng \texttt{FAILED}, tổng số dư toàn hệ thống giữ nguyên ở mức \texttt{75.250.000} ($\Delta = 0$). Chỉ khi giao dịch viên nạp \texttt{500.000} và rút \texttt{200.000}, tổng số dư mới biến thiên đúng bằng phần chênh lệch ròng (\texttt{75.550.000}, $\Delta = +300.000$), đồng thời truy vấn đối soát \texttt{v\_balance\_mismatch} trả về \texttt{0} dòng sai lệch ở mọi bước.
