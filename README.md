@@ -253,6 +253,8 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 │   ├── data_dictionary.md
 │   ├── erd.md
 │   ├── erd.png
+│   ├── report.pdf
+│   ├── report.tex
 │   └── traceability.md
 └── sql/
     ├── 01_schema.sql
@@ -268,6 +270,8 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 ```
 
 ## Tài liệu
+- [Báo cáo đồ án cuối kỳ (PDF)](docs/report.pdf)
+- [Mã nguồn báo cáo LaTeX (TEX)](docs/report.tex)
 - [Sơ đồ thực thể – kết hợp (Mermaid)](docs/erd.md)
 - [Sơ đồ cơ sở dữ liệu (PNG)](docs/erd.png)
 - [Từ điển dữ liệu 9 bảng](docs/data_dictionary.md)

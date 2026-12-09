@@ -1,0 +1,718 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+
+\geometry{margin=2.5cm}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue,
+  pdftitle={Cơ sở dữ liệu quản lý tài khoản và chuyển tiền ngân hàng -- Nhóm 05}
+}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.65em}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newcommand{\ProjectTitle}{Cơ sở dữ liệu quản lý tài khoản và chuyển tiền ngân hàng}
+\newcommand{\GroupName}{Nhóm 05}
+\newcommand{\CourseCode}{MAT3507}
+
+\newcommand{\MemberOneName}{Nguyễn Văn Kiên}
+\newcommand{\MemberOneID}{24002036}
+\newcommand{\MemberTwoName}{Phùng Minh Trí}
+\newcommand{\MemberTwoID}{24002094}
+\newcommand{\MemberThreeName}{Nguyễn Quang Thái}
+\newcommand{\MemberThreeID}{24002082}
+\newcommand{\MemberFourName}{Lê Quốc Việt}
+\newcommand{\MemberFourID}{24002102}
+\newcommand{\MemberFiveName}{Trần Công Thịnh}
+\newcommand{\MemberFiveID}{24002088}
+
+\newcommand{\placeholder}[1]{%
+  \par\noindent\fcolorbox{gray!60}{gray!8}{%
+    \parbox{0.94\linewidth}{\textbf{Thay phần hướng dẫn này:} #1}%
+  }\par
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \includegraphics[width=0.22\textwidth]{HUS.png}\par\vspace{1.2cm}
+  {\Large Đại học Quốc gia Hà Nội\\
+   Trường Đại học Khoa học Tự nhiên\par}
+  \vspace{1.4cm}
+  {\huge\bfseries \ProjectTitle\par}
+  \vspace{0.8cm}
+  {\Large Báo cáo Dự án cuối kỳ\par}
+  \vfill
+
+  \begin{tabular}{>{\bfseries}p{0.25\textwidth}p{0.64\textwidth}}
+    Học phần & \CourseCode{} -- Cơ sở dữ liệu \\
+    Năm học & Học kỳ 1, 2026--2027 \\
+    Nhóm & \GroupName \\
+    Kho dự án & \url{https://github.com/KienNgs/bank-management-system} \\
+  \end{tabular}
+
+  \vfill
+\end{titlepage}
+
+\section*{Thành viên nhóm}
+
+\begin{longtable}{@{}P{0.34\textwidth}P{0.20\textwidth}P{0.40\textwidth}@{}}
+\toprule
+\textbf{Họ tên chính thức} & \textbf{Mã sinh viên} & \textbf{Đóng góp chính} \\
+\midrule
+\endhead
+\MemberOneName & \MemberOneID & \\
+\MemberTwoName & \MemberTwoID &  \\
+\MemberThreeName & \MemberThreeID &  \\
+\MemberFourName & \MemberFourID &  \\
+\MemberFiveName & \MemberFiveID &  \\
+\bottomrule
+\end{longtable}
+
+\tableofcontents
+\newpage
+
+\section{Tóm tắt dự án}
+
+\subsection{Mục tiêu và kiến trúc tổng thể}
+Dự án xây dựng tầng cơ sở dữ liệu cho hệ thống quản lý tài khoản và chuyển tiền ngân hàng quy mô nhỏ (\texttt{bank\_db}, Nhóm 5) trên MySQL 8.0.16+ (kiểm thử thực tế trên MySQL 9.7.0, InnoDB, \texttt{utf8mb4}). Phạm vi chỉ gồm tầng CSDL (lược đồ, ràng buộc, hàm, trigger, thủ tục lưu trữ, view và phân quyền), không xây dựng giao diện, đăng nhập/phiên, tỷ giá, liên ngân hàng, thẻ hay khoản vay.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  layer/.style={
+    draw=#1, fill=#1!10, rounded corners=4pt,
+    text width=0.90\textwidth, align=left,
+    inner sep=7pt, font=\small
+  },
+  arr/.style={-{Stealth[length=5pt]}, thick, draw=black!60}
+]
+  \node[layer=blue] (l1) {\textbf{Lớp 1 -- Phân quyền MySQL (\texttt{05\_security.sql}):} 4 role (\texttt{role\_customer}, \texttt{role\_teller}, \texttt{role\_auditor}, \texttt{role\_admin}) chỉ cấp \texttt{EXECUTE} trên thủ tục và \texttt{SELECT} view đối soát; chặn thao tác trực tiếp lên bảng (\texttt{ERROR 1142}).};
+  \node[layer=teal, below=6mm of l1] (l2) {\textbf{Lớp 2 -- Thủ tục, Hàm RBAC \& Báo cáo (\texttt{02\_functions}, \texttt{03\_*}, \texttt{04\_reports}):} 9 thủ tục, 2 hàm, 1 view; giao dịch ACID, khóa tăng dần \texttt{FOR UPDATE}, idempotency (\texttt{BR6}), ghi vết \texttt{FAILED}, thử lại deadlock tối đa 3 lần.};
+  \node[layer=orange, below=6mm of l2] (l3) {\textbf{Lớp 3 -- Trigger nghiệp vụ (\texttt{02\_triggers.sql}):} 7 trigger tự động chặn vi phạm \texttt{BR4} (tài khoản \texttt{ACTIVE}), \texttt{BR5} (cùng loại tiền), \texttt{BR7} (lịch sử bất biến), \texttt{BR9} (giao dịch \texttt{SUCCESS} bất biến), \texttt{BR12} (đóng tài khoản số dư 0).};
+  \node[layer=green!60!black, below=6mm of l3] (l4) {\textbf{Lớp 4 -- Lược đồ \& Ràng buộc (\texttt{01\_schema.sql}, InnoDB / \texttt{utf8mb4}):} 9 bảng chuẩn hóa (gồm thực thể yếu \texttt{BALANCE\_HISTORY} và 4 bảng RBAC), tiền \texttt{BIGINT}, khóa ngoại \texttt{RESTRICT}, 12 \texttt{CHECK}, \texttt{UNIQUE}, 3 chỉ mục \texttt{NFR4}.};
+
+  \draw[arr] (l1.south) -- (l2.north);
+  \draw[arr] (l2.south) -- (l3.north);
+  \draw[arr] (l3.south) -- (l4.north);
+\end{tikzpicture}
+\caption{Kiến trúc phòng thủ 4 lớp của cơ sở dữ liệu \texttt{bank\_db}.}
+\label{fig:arch-layers}
+\end{figure}
+
+\subsection{Kết quả kiểm chứng và tổng hợp}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Toàn vẹn nghiệp vụ:} Toàn bộ 12 quy tắc (\texttt{BR1}--\texttt{BR12}) được CSDL tự bảo vệ; kịch bản \texttt{sql/install.sql} và 7 file kiểm thử trong \texttt{demo/} chạy sạch lỗi trên MySQL 9.7.0.
+  \item \textbf{Nhất quán \& kiểm toán:} View đối soát \texttt{v\_balance\_mismatch} luôn trả về rỗng; mọi biến động số dư và giao dịch \texttt{SUCCESS} đều bất biến trước \texttt{UPDATE}/\texttt{DELETE}.
+  \item \textbf{An toàn truy cập:} 4 tài khoản dịch vụ \texttt{app\_*} bị từ chối mọi truy vấn trực tiếp vào bảng (\texttt{ERROR 1142}) và mọi thủ tục ngoài quyền (\texttt{ERROR 1370}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng quan các thành phần chính và kết quả kiểm chứng của cơ sở dữ liệu \texttt{bank\_db}.}
+\label{tab:project-summary}
+\begin{tabular}{@{}P{0.26\textwidth}P{0.20\textwidth}P{0.46\textwidth}@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Quy mô} & \textbf{Vai trò và kết quả kiểm chứng} \\
+\midrule
+Lược đồ \& chỉ mục (\texttt{01\_schema.sql}) & 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục & Chuẩn hóa thực thể yếu \texttt{BALANCE\_HISTORY} và 4 bảng RBAC; lưu tiền bằng \texttt{BIGINT}; bảo vệ \texttt{BR1}, \texttt{BR2}, \texttt{BR3}, \texttt{BR6}, \texttt{BR8}, \texttt{BR10}, \texttt{BR11}. \\
+Hàm \& Trigger (\texttt{02\_functions.sql}, \texttt{02\_triggers.sql}) & 2 hàm, 7 trigger & Kiểm tra quyền RBAC và quyền sở hữu tài khoản; tự động chặn vi phạm \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12}. \\
+Thủ tục nghiệp vụ (\texttt{03\_procedures\_*.sql}) & 7 thủ tục & Quản trị (4), nạp/rút (2) và chuyển tiền nguyên tử \texttt{sp\_transfer} (khóa tăng dần \texttt{FOR UPDATE}, idempotency, ghi vết \texttt{FAILED}, thử lại deadlock tối đa 3 lần). \\
+Báo cáo \& đối soát (\texttt{04\_reports.sql}) & 2 thủ tục, 1 view & Xuất sao kê, lọc giao dịch theo phạm vi quyền và đối soát \texttt{v\_balance\_mismatch} (kết quả rỗng khi khớp \texttt{BR8}). \\
+Phân quyền MySQL (\texttt{05\_security.sql}) & 4 role, 4 tài khoản demo & Chỉ cấp \texttt{EXECUTE} trên thủ tục (và \texttt{SELECT} view cho \texttt{role\_auditor}); chặn mọi thao tác trực tiếp lên bảng (\texttt{ERROR 1142}). \\
+Dữ liệu mẫu \& kiểm thử (\texttt{06\_seed.sql}, \texttt{demo/}) & 1 bộ seed, 7 kịch bản & Chạy kiểm chứng thực tế trên MySQL 9.7.0 (\texttt{sql/install.sql}, các kịch bản kiểm tra và \texttt{demo/demo.sql}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Bài toán, động lực và phạm vi}
+
+\subsection{Phát biểu bài toán và động lực nghiên cứu}
+Trong các hệ thống tài chính -- ngân hàng quy mô nhỏ, dữ liệu tài khoản và giao dịch chuyển tiền chịu đồng thời hai áp lực khắt khe: độ chính xác tuyệt đối của số dư và tính toàn vẹn trước các sự cố đồng thời hoặc thao tác sai quy trình. Nếu các quy tắc nghiệp vụ (số dư không âm, khóa chống gửi lặp, bất biến sổ cái, kiểm soát quyền truy cập) chỉ được kiểm tra ở tầng ứng dụng, mọi kết nối trực tiếp vào cơ sở dữ liệu hoặc các lỗi xử lý song song đều có thể dẫn đến lệch số dư hoặc thất thoát dữ liệu. Do đó, việc thiết kế cơ sở dữ liệu có khả năng \emph{tự bảo vệ} (\emph{defense-in-depth}) ngay tại tầng hệ quản trị CSDL là nền tảng bắt buộc để bảo đảm tính đúng đắn, khả năng kiểm toán và độ tin cậy vận hành (Bảng~\ref{tab:banking-risks}).
+
+\begin{table}[htbp]
+\centering
+\caption{Các rủi ro trọng yếu trong xử lý giao dịch ngân hàng và cơ chế kiểm soát tại tầng cơ sở dữ liệu.}
+\label{tab:banking-risks}
+\begin{tabular}{@{}P{0.23\textwidth}P{0.31\textwidth}P{0.38\textwidth}@{}}
+\toprule
+\textbf{Rủi ro cốt lõi} & \textbf{Hệ quả nếu không kiểm soát} & \textbf{Cơ chế xử lý trong \texttt{bank\_db}} \\
+\midrule
+Cập nhật dở dang (\emph{Partial Update}) & Trừ tiền tài khoản nguồn nhưng không cộng đích hoặc thiếu bút toán lịch sử & Bọc toàn bộ trong giao dịch ACID; có \texttt{EXIT HANDLER} tự động \texttt{ROLLBACK} khi lỗi. \\
+Gửi lặp yêu cầu (\emph{Duplicate Retry}) & Khách hàng hoặc mạng gửi lại lệnh làm trừ tiền nhiều lần cho cùng một giao dịch & Ràng buộc \texttt{UNIQUE} trên \texttt{idempotency\_key} (\texttt{BR6}) và cơ chế trả lại kết quả cũ trong \texttt{sp\_transfer}. \\
+Xung đột đồng thời \& Bế tắc (\emph{Race / Deadlock}) & Ghi đè số dư sai lệch hoặc hai giao dịch chéo khóa lẫn nhau gây treo hệ thống & Khóa dòng \texttt{SELECT ... FOR UPDATE} theo thứ tự \texttt{account\_number} tăng dần (\texttt{NFR2}); thử lại tối đa 3 lần khi gặp lỗi \texttt{1213}. \\
+Sửa hoặc xóa sổ cái (\emph{Audit Tampering}) & Che giấu sai lệch tài chính hoặc phá vỡ chuỗi đối soát lịch sử số dư & Trigger chặn mọi \texttt{UPDATE}/\texttt{DELETE} trên \texttt{BALANCE\_HISTORY} (\texttt{BR7}) và giao dịch \texttt{SUCCESS} (\texttt{BR9}). \\
+Truy cập vượt quyền (\emph{Privilege Escalation}) & Người dùng hoặc tài khoản ứng dụng đọc trộm hay sửa trực tiếp số dư bảng & Phân quyền hai lớp: kiểm tra RBAC qua \texttt{fn\_has\_permission} và MySQL role chỉ cấp \texttt{EXECUTE} (\texttt{05\_security.sql}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Nhóm tác nhân và phân loại yêu cầu hệ thống}
+Hệ thống phục vụ bốn vai trò tác nhân tách biệt về phạm vi thao tác và được mô hình hóa thông qua bốn nhóm yêu cầu chức năng, quy tắc nghiệp vụ và yêu cầu phi chức năng (Hình~\ref{fig:actors-scope} và Bảng~\ref{tab:req-overview}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  actor/.style={
+    draw=#1, fill=#1!10, rounded corners=3pt,
+    minimum width=3.2cm, minimum height=0.95cm,
+    align=center, font=\small\bfseries
+  },
+  mod/.style={
+    draw=black!65, fill=gray!6, rounded corners=4pt,
+    text width=6.6cm, minimum height=1.0cm,
+    align=left, inner sep=6pt, font=\small
+  },
+  arr/.style={-{Stealth[length=5pt]}, semithick, draw=#1}
+]
+  \node[actor=violet] (a_admin) {\texttt{ADMIN}\\{\scriptsize\normalfont Quản trị viên}};
+  \node[actor=teal, below=6mm of a_admin] (a_teller) {\texttt{TELLER}\\{\scriptsize\normalfont Giao dịch viên}};
+  \node[actor=blue, below=6mm of a_teller] (a_cust) {\texttt{CUSTOMER}\\{\scriptsize\normalfont Khách hàng}};
+  \node[actor=orange, below=6mm of a_cust] (a_aud) {\texttt{AUDITOR}\\{\scriptsize\normalfont Kiểm toán viên}};
+
+  \node[mod, right=2.8cm of a_admin] (m1) {\textbf{1. Quản trị người dùng \& tài khoản}\\{\scriptsize \texttt{FR1, FR2, FR6}: tạo người dùng, mở/khóa/đóng TK, gán vai trò}};
+  \node[mod, below=5.5mm of m1] (m2) {\textbf{2. Giao dịch tiền mặt (Nạp / Rút)}\\{\scriptsize \texttt{FR3, FR5}: \texttt{sp\_deposit}, \texttt{sp\_withdraw} + lịch sử đồng bộ}};
+  \node[mod, below=5.5mm of m2] (m3) {\textbf{3. Chuyển tiền nguyên tử}\\{\scriptsize \texttt{FR4, FR5, NFR2}: \texttt{sp\_transfer}, khóa tăng dần, idempotency}};
+  \node[mod, below=5.5mm of m3] (m4) {\textbf{4. Báo cáo, Tra cứu \& Đối soát}\\{\scriptsize \texttt{FR7, BR8}: sao kê, lọc giao dịch, view \texttt{v\_balance\_mismatch}}};
+
+  \draw[arr=violet] (a_admin.east) -- (m1.west);
+  \draw[arr=teal]   (a_teller.east) -- (m1.south west);
+  \draw[arr=teal]   (a_teller.east) -- (m2.west);
+  \draw[arr=teal]   (a_teller.east) -- (m4.north west);
+  \draw[arr=blue]   (a_cust.east) -- (m3.west);
+  \draw[arr=blue]   (a_cust.east) -- node[above, sloped, font=\scriptsize, pos=0.45]{dữ liệu riêng} (m4.west);
+  \draw[arr=orange, dashed] (a_aud.east) -- node[below, font=\scriptsize]{chỉ đọc} (m4.south west);
+\end{tikzpicture}
+\caption{Sơ đồ tương tác giữa bốn vai trò tác nhân và các nhóm chức năng chính của \texttt{bank\_db}.}
+\label{fig:actors-scope}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Phân nhóm yêu cầu chức năng, quy tắc nghiệp vụ và yêu cầu phi chức năng của hệ thống.}
+\label{tab:req-overview}
+\begin{tabular}{@{}P{0.24\textwidth}P{0.15\textwidth}P{0.53\textwidth}@{}}
+\toprule
+\textbf{Nhóm yêu cầu} & \textbf{Ký hiệu} & \textbf{Nội dung trọng tâm} \\
+\midrule
+Yêu cầu chức năng & \texttt{FR1}--\texttt{FR7} & Đăng ký người dùng; mở/đổi trạng thái tài khoản; nạp/rút tiền; chuyển tiền nguyên tử; ghi lịch sử số dư; phân quyền RBAC; báo cáo sao kê và lọc giao dịch. \\
+Quy tắc nghiệp vụ & \texttt{BR1}--\texttt{BR12} & Bảo vệ số dư $\ge 0$, số tiền $> 0$, nguồn $\ne$ đích, trạng thái \texttt{ACTIVE}, cùng loại tiền, \texttt{idempotency\_key} duy nhất, bất biến lịch sử và giao dịch \texttt{SUCCESS}, công thức số dư, duy nhất email/SĐT, tối đa 1 TK/loại tiền, đóng TK khi số dư $= 0$. \\
+Yêu cầu phi chức năng & \texttt{NFR1}--\texttt{NFR5} & Toàn vẹn ACID; an toàn đồng thời \& chống deadlock; băm mật khẩu \& phân quyền tối thiểu; chỉ mục tối ưu truy vấn; khả năng kiểm toán và mở rộng. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phạm vi cam kết và các hạng mục chủ động loại trừ}
+Để bảo đảm chiều sâu kỹ thuật tại tầng dữ liệu trong khuôn khổ đồ án cuối kỳ, dự án xác định ranh giới phạm vi rõ ràng giữa phần cam kết triển khai và các hạng mục chủ động không thực hiện (Bảng~\ref{tab:scope-boundary}).
+
+\begin{table}[htbp]
+\centering
+\caption{Ranh giới phạm vi thực hiện của dự án \texttt{bank\_db}.}
+\label{tab:scope-boundary}
+\begin{tabular}{@{}P{0.18\textwidth}P{0.39\textwidth}P{0.35\textwidth}@{}}
+\toprule
+\textbf{Khía cạnh} & \textbf{Thuộc phạm vi cam kết (\emph{In-scope})} & \textbf{Chủ động không cam kết (\emph{Out-of-scope})} \\
+\midrule
+Tầng hệ thống & Chỉ tầng CSDL (bảng, ràng buộc, hàm, trigger, thủ tục lưu trữ, view, phân quyền MySQL). & Giao diện người dùng (UI), API backend, ứng dụng web hoặc di động. \\
+Nghiệp vụ ngân hàng & Tài khoản \texttt{CHECKING}/\texttt{SAVINGS}; nạp/rút; chuyển tiền nội bộ cùng loại tiền (\texttt{VND}, \texttt{USD}). & Quy đổi tỷ giá ngoại tệ, chuyển tiền liên ngân hàng, thẻ ngân hàng, khoản vay, tính lãi suất. \\
+Xác thực \& bảo mật & Lưu mật khẩu băm (\texttt{password\_hash}); phân quyền RBAC 4 vai trò và 4 MySQL role. & Cơ chế đăng nhập (login), quản lý phiên (session/JWT), băm mật khẩu bên trong CSDL. \\
+Vận hành \& mở rộng & 3 chỉ mục \texttt{NFR4}, sổ cái bất biến, kịch bản cài đặt \texttt{sql/install.sql} và kịch bản demo. & Phân vùng bảng (\texttt{PARTITION}), sao lưu/phục hồi phân tán, đóng gói Docker. \\
+Kiểm thử & Kiểm chứng chức năng, ràng buộc, phân quyền và hướng dẫn khóa đồng thời trên dữ liệu mẫu. & Kiểm thử tải lớn (\emph{stress test}) hiệu năng trên hàng triệu bản ghi. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Bối cảnh và công trình liên quan}
+
+\subsection{Giao dịch ACID, kiểm soát đồng thời và sổ cái bất biến}
+Trong lý thuyết cơ sở dữ liệu giao dịch, một lệnh chuyển tiền phải thỏa mãn đồng thời bốn tính chất ACID (Nguyên tử, Nhất quán, Cô lập và Bền vững). Khi hai giao dịch chuyển tiền ngược chiều nhau ($A \to B$ và $B \to A$) chạy song song trên InnoDB với khóa bi quan mức dòng (\texttt{SELECT ... FOR UPDATE}), việc khóa không theo thứ tự cố định sẽ tạo ra chu trình chờ lẫn nhau và gây bế tắc (\emph{deadlock}, mã lỗi \texttt{1213}). Để loại trừ chu trình chờ, dự án áp dụng kỹ thuật \emph{khóa theo thứ tự toàn phần} (\emph{ordered locking}) kết hợp cơ chế thử lại có giới hạn (Hình~\ref{fig:deadlock-ordering}), đồng thời tổ chức sổ cái theo mô hình bất biến chỉ thêm mới (\emph{append-only}) nhằm bảo toàn dấu vết kiểm toán.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.46\textwidth}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=red!60, fill=red!6, rounded corners=3pt, text width=0.92\linewidth, align=center, font=\footnotesize, inner sep=5pt},
+  res/.style={draw=black!60, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum width=1.8cm, inner sep=4pt},
+  hold/.style={-{Stealth[length=4pt]}, semithick, draw=black!75},
+  wait/.style={-{Stealth[length=4pt]}, semithick, dashed, draw=red!75}
+]
+  \node[box] (hdr) {\textbf{Khóa không thứ tự $\Rightarrow$ Bế tắc (\texttt{1213})}};
+  \node[res, below=7mm of hdr, xshift=-1.9cm] (t1) {\textbf{$T_1$ ($A \to B$)}};
+  \node[res, below=7mm of hdr, xshift=1.9cm]  (t2) {\textbf{$T_2$ ($B \to A$)}};
+  \node[res, below=15mm of t1] (a) {Tài khoản \texttt{A}};
+  \node[res, below=15mm of t2] (b) {Tài khoản \texttt{B}};
+
+  \draw[hold] (a.north) -- node[left, font=\scriptsize]{giữ khóa} (t1.south);
+  \draw[hold] (b.north) -- node[right, font=\scriptsize]{giữ khóa} (t2.south);
+  \draw[wait] (t1.south east) -- node[above, sloped, font=\scriptsize, pos=0.25, fill=white, inner sep=1pt]{chờ \texttt{B}} (b.north west);
+  \draw[wait] (t2.south west) -- node[below, sloped, font=\scriptsize, pos=0.75, fill=white, inner sep=1pt]{chờ \texttt{A}} (a.north east);
+\end{tikzpicture}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.49\textwidth}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=green!55!black, fill=green!7, rounded corners=3pt, text width=0.92\linewidth, align=center, font=\footnotesize, inner sep=5pt},
+  stepbox/.style={draw=green!50!black, fill=white, rounded corners=2pt, text width=0.88\linewidth, align=left, font=\footnotesize, inner sep=4.5pt},
+  arr/.style={-{Stealth[length=4pt]}, semithick, draw=green!55!black}
+]
+  \node[box] (hdr) {\textbf{Khóa tăng dần trong \texttt{sp\_transfer} (\texttt{NFR2})}};
+  \node[stepbox, below=4.5mm of hdr] (s1) {\textbf{1.} Chuẩn hóa thứ tự: \texttt{first = min(A,B)}, \texttt{second = max(A,B)}.};
+  \node[stepbox, below=3.5mm of s1] (s2) {\textbf{2.} Cả $T_1$ và $T_2$ đều phải xin khóa \texttt{A} trước $\Rightarrow$ xếp hàng tuần tự, không tạo chu trình chờ.};
+  \node[stepbox, below=3.5mm of s2] (s3) {\textbf{3.} Nếu vẫn gặp \texttt{1213} từ bên ngoài: \texttt{ROLLBACK} và tự thử lại tối đa \texttt{3} lần.};
+
+  \draw[arr] (s1.south) -- (s2.north);
+  \draw[arr] (s2.south) -- (s3.north);
+\end{tikzpicture}
+\end{minipage}
+\caption{Cơ chế phát sinh bế tắc khi khóa không thứ tự (trái) và loại trừ chu trình chờ bằng khóa theo thứ tự tăng dần trong \texttt{sp\_transfer} (phải).}
+\label{fig:deadlock-ordering}
+\end{figure}
+
+\subsection{Phân quyền theo vai trò (RBAC) và nguyên tắc quyền tối thiểu}
+Mô hình kiểm soát truy cập theo vai trò (RBAC) tách biệt quyền hạn khỏi danh tính người dùng cụ thể thông qua thực thể trung gian \emph{vai trò}, giúp quản trị viên dễ dàng cấp và thu hồi quyền theo chức trách. Trong \texttt{bank\_db}, RBAC được triển khai song song ở hai tầng: tầng dữ liệu nghiệp vụ (4 bảng \texttt{ROLE}, \texttt{PERMISSION}, \texttt{USER\_ROLE}, \texttt{ROLE\_PERMISSION} cùng hai hàm \texttt{fn\_has\_permission}, \texttt{fn\_owns\_account}) và tầng tài khoản hệ quản trị CSDL MySQL (\texttt{CREATE ROLE}, \texttt{GRANT EXECUTE} kết hợp ngữ cảnh thực thi \texttt{SQL SECURITY DEFINER} mặc định của thủ tục). Nhờ đó, tài khoản ứng dụng không được cấp quyền trực tiếp trên bảng mà chỉ được phép gọi đúng tập thủ tục đã duyệt (Bảng~\ref{tab:concepts-map}).
+
+\begin{table}[htbp]
+\centering
+\caption{Các khái niệm nền tảng và cách hiện thực hóa trong \texttt{bank\_db}.}
+\label{tab:concepts-map}
+\begin{tabular}{@{}P{0.25\textwidth}P{0.31\textwidth}P{0.36\textwidth}@{}}
+\toprule
+\textbf{Khái niệm nền tảng} & \textbf{Cơ sở lý thuyết} & \textbf{Áp dụng trong \texttt{bank\_db}} \\
+\midrule
+Giao dịch ACID \& InnoDB & Bảo toàn tính nguyên tử và nhất quán khi thực hiện nhiều thao tác ghi liên hoàn. & Bọc đăng ký, mở tài khoản, nạp/rút và chuyển tiền trong \texttt{START TRANSACTION ... COMMIT} cùng \texttt{EXIT HANDLER} hoàn tác. \\
+Khóa theo thứ tự (\emph{Ordered Locking}) & Loại bỏ điều kiện chờ vòng tròn (\emph{circular wait}) bằng thứ tự tài nguyên toàn phần. & \texttt{sp\_transfer} luôn khóa dòng \texttt{ACCOUNT} theo chiều \texttt{account\_number} tăng dần bằng \texttt{FOR UPDATE}. \\
+Tính lũy đẳng (\emph{Idempotency}) & Gửi lặp cùng yêu cầu nhiều lần chỉ tạo ra đúng một hiệu ứng trạng thái. & Cột \texttt{idempotency\_key} ràng buộc \texttt{UNIQUE} (\texttt{BR6}); gửi lại đúng tham số trả về \texttt{transfer\_id} và trạng thái cũ. \\
+Sổ cái bất biến (\emph{Append-Only Ledger}) & Dữ liệu kế toán lịch sử chỉ ghi bổ sung để bảo đảm khả năng truy vết. & Thực thể yếu \texttt{BALANCE\_HISTORY} kèm hai trigger chặn \texttt{UPDATE}/\texttt{DELETE} (\texttt{BR7}) và bảo vệ giao dịch \texttt{SUCCESS} (\texttt{BR9}). \\
+RBAC \& \texttt{SQL SECURITY DEFINER} & Phân tách vai trò theo chức trách và thực thi dưới quyền người định nghĩa thủ tục. & 4 bảng RBAC kết hợp 4 MySQL role chỉ cấp \texttt{EXECUTE}, ngăn hoàn toàn thao tác bảng trực tiếp (\texttt{ERROR 1142}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{So sánh với các cách tiếp cận thiết kế liên quan}
+So với các đồ án ứng dụng phổ thông thường đặt toàn bộ kiểm tra nghiệp vụ ở mã nguồn backend và so với các hệ thống ngân hàng lõi (\emph{Core Banking}) quy mô công nghiệp, thiết kế của \texttt{bank\_db} chọn điểm cân bằng tập trung vào tính tự bảo vệ tại tầng cơ sở dữ liệu (Bảng~\ref{tab:related-comparison}).
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh cách tiếp cận của \texttt{bank\_db} với các mô hình thiết kế hệ thống ngân hàng liên quan.}
+\label{tab:related-comparison}
+\begin{tabular}{@{}P{0.17\textwidth}P{0.24\textwidth}P{0.27\textwidth}P{0.24\textwidth}@{}}
+\toprule
+\textbf{Tiêu chí} & \textbf{Đặt logic ở ứng dụng} & \textbf{Tiếp cận của \texttt{bank\_db}} & \textbf{Core Banking công nghiệp} \\
+\midrule
+Bảo vệ quy tắc nghiệp vụ & Kiểm tra ở tầng API; dễ bị bỏ qua nếu truy cập thẳng CSDL. & Tự bảo vệ tại CSDL bằng 12 \texttt{CHECK}, \texttt{UNIQUE}, \texttt{FK} và 7 trigger. & Kết hợp tầng dịch vụ phân tán và ràng buộc dữ liệu chuyên biệt. \\
+Xử lý đồng thời \& bế tắc & Thường dùng giao dịch mặc định, dễ gặp \emph{race condition} hoặc deadlock. & Khóa dòng tăng dần \texttt{FOR UPDATE} trong \texttt{sp\_transfer} và retry tối đa 3 lần. & Hàng đợi giao dịch, khóa phân tán hoặc kiến trúc \emph{event sourcing}. \\
+Lịch sử kiểm toán & Thường cho phép sửa/xóa bản ghi hoặc ghi log rời rạc ở file ngoài. & Bắt buộc ghi \texttt{BALANCE\_HISTORY} cùng giao dịch; chặn sửa/xóa (\texttt{BR7}, \texttt{BR9}); lưu vết \texttt{FAILED}. & Hệ thống sổ cái bất biến đa nút và lưu trữ phân vùng theo thời gian. \\
+Kiểm soát truy cập & Dùng một tài khoản CSDL chung có toàn quyền đọc/ghi mọi bảng. & RBAC 4 vai trò kết hợp MySQL role chỉ cấp \texttt{EXECUTE} (\texttt{05\_security.sql}). & Tích hợp IAM, xác thực đa yếu tố và kiểm soát phiên tập trung. \\
+Biểu diễn tiền tệ & Hay dùng \texttt{FLOAT}/\texttt{DOUBLE} hoặc \texttt{DECIMAL} không đồng nhất. & Thống nhất số nguyên \texttt{BIGINT} theo đơn vị nhỏ nhất (đồng, cent). & Số học định điểm chính xác cao hỗ trợ đa tiền tệ và tỷ giá. \\
+Phạm vi triển khai & Gồm UI, API, đăng nhập nhưng tầng CSDL mỏng. & Chuyên sâu thuần tầng CSDL trên 1 máy chủ MySQL (\texttt{8.0.16+} / \texttt{9.7.0}). & Hệ sinh thái đầy đủ (liên ngân hàng, thẻ, tín dụng, lãi suất). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Phương pháp}
+
+\subsection{Thiết kế lược đồ cơ sở dữ liệu và chuẩn hóa}
+Lược đồ \texttt{bank\_db} được thiết kế đạt chuẩn BCNF trên engine InnoDB (\texttt{utf8mb4}) với 9 bảng (Hình~\ref{fig:erd} và Bảng~\ref{tab:schema-tables}). Để loại bỏ hoàn toàn sai số làm tròn của số thực dấu phẩy động, mọi giá trị tiền tệ được biểu diễn bằng số nguyên \texttt{BIGINT} theo đơn vị nhỏ nhất (đồng đối với \texttt{VND}, cent đối với \texttt{USD}). Toàn bộ khóa ngoại áp dụng \texttt{ON DELETE RESTRICT ON UPDATE RESTRICT} nhằm bảo toàn dữ liệu lịch sử kế toán và tương thích với các ràng buộc \texttt{CHECK} trong MySQL 8.0.16+. Thực thể yếu \texttt{BALANCE\_HISTORY} sử dụng khóa chính kép \texttt{(account\_number, entry\_no)} phụ thuộc định danh vào \texttt{ACCOUNT}, còn \texttt{TRANSFER} sử dụng hai khóa ngoại \texttt{from\_account} và \texttt{to\_account} cùng tham chiếu về \texttt{ACCOUNT}.
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=1.18\textwidth]{erd.png}}
+\caption{Sơ đồ thực thể -- kết hợp (ERD) của cơ sở dữ liệu \texttt{bank\_db} gồm 9 bảng.}
+\label{fig:erd}
+\end{figure}
+
+\begin{longtable}{@{}P{0.21\textwidth}P{0.14\textwidth}P{0.21\textwidth}P{0.36\textwidth}@{}}
+\caption{Đặc tả 9 bảng trong lược đồ cơ sở dữ liệu \texttt{bank\_db} (\texttt{01\_schema.sql}).}
+\label{tab:schema-tables}\\
+\toprule
+\textbf{Bảng} & \textbf{Nhóm} & \textbf{Khóa chính} & \textbf{Ràng buộc \& Chỉ mục chính} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Bảng} & \textbf{Nhóm} & \textbf{Khóa chính} & \textbf{Ràng buộc \& Chỉ mục chính} \\
+\midrule
+\endhead
+\texttt{APP\_USER} & Định danh & \texttt{user\_id} & \texttt{UNIQUE(email)}, \texttt{UNIQUE(phone)} (\texttt{BR10}); lưu \texttt{password\_hash}. \\
+\texttt{CURRENCY} & Danh mục & \texttt{currency\_code} & Mã tiền tệ \texttt{CHAR(3)} (\texttt{VND}, \texttt{USD}). \\
+\texttt{ACCOUNT} & Nghiệp vụ & \texttt{account\_number} & \texttt{FK} $\to$ \texttt{APP\_USER}, \texttt{CURRENCY}; \texttt{UNIQUE(user\_id, currency\_code)} (\texttt{BR11}); \texttt{CHECK(balance >= 0)} (\texttt{BR1}); \texttt{type}/\texttt{status}. \\
+\texttt{TRANSFER} & Nghiệp vụ & \texttt{transfer\_id} & 2 \texttt{FK} $\to$ \texttt{ACCOUNT}; \texttt{UNIQUE(idempotency\_key)} (\texttt{BR6}); \texttt{CHECK(amount > 0)} (\texttt{BR2}); \texttt{CHECK(from <> to)} (\texttt{BR3}); 2 chỉ mục \texttt{NFR4}. \\
+\texttt{BALANCE\_HISTORY} & Thực thể yếu & \texttt{(account\_number, entry\_no)} & \texttt{FK} $\to$ \texttt{ACCOUNT}, \texttt{TRANSFER} (\texttt{NULL} nếu nạp/rút); \texttt{CHECK} công thức số dư (\texttt{BR8}); 1 chỉ mục \texttt{NFR4}. \\
+\texttt{ROLE} & RBAC & \texttt{role\_id} & \texttt{UNIQUE(role\_name)} (\texttt{CUSTOMER}, \texttt{TELLER}, \texttt{AUDITOR}, \texttt{ADMIN}). \\
+\texttt{PERMISSION} & RBAC & \texttt{permission\_id} & \texttt{UNIQUE(resource, action)} (14 quyền nghiệp vụ). \\
+\texttt{USER\_ROLE} & Kết hợp N--N & \texttt{(user\_id, role\_id)} & Liên kết người dùng và vai trò. \\
+\texttt{ROLE\_PERMISSION} & Kết hợp N--N & \texttt{(role\_id, permission\_id)} & Liên kết vai trò và quyền hạn. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Cơ chế bảo vệ 12 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR12})}
+Các quy tắc nghiệp vụ được phân tầng thực thi tùy theo phạm vi dữ liệu: ràng buộc nội dòng/nội bảng được cài trực tiếp bằng \texttt{CHECK}/\texttt{UNIQUE} trong \texttt{01\_schema.sql}, ràng buộc liên bảng hoặc chống sửa/xóa được cài bằng 7 trigger trong \texttt{02\_triggers.sql}, còn các quy tắc kiểm tra trạng thái trước giao dịch và đối soát được kết hợp trong thủ tục và view (Bảng~\ref{tab:br-enforcement}).
+
+\begin{longtable}{@{}P{0.08\textwidth}P{0.31\textwidth}P{0.18\textwidth}P{0.35\textwidth}@{}}
+\caption{Phân tầng thực thi 12 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR12}) trong \texttt{bank\_db}.}
+\label{tab:br-enforcement}\\
+\toprule
+\textbf{Mã} & \textbf{Quy tắc nghiệp vụ} & \textbf{Tầng bảo vệ} & \textbf{Đối tượng cài đặt cụ thể} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Quy tắc nghiệp vụ} & \textbf{Tầng bảo vệ} & \textbf{Đối tượng cài đặt cụ thể} \\
+\midrule
+\endhead
+\texttt{BR1} & Số dư tài khoản không âm & Lược đồ (\texttt{CHECK}) & \texttt{chk\_account\_balance\_nonneg} trên \texttt{ACCOUNT}. \\
+\texttt{BR2} & Số tiền giao dịch/biến động $> 0$ & Lược đồ (\texttt{CHECK}) & \texttt{chk\_transfer\_amount\_pos}, \texttt{chk\_bh\_change\_amount\_pos}. \\
+\texttt{BR3} & Tài khoản nguồn khác tài khoản đích & Lược đồ (\texttt{CHECK}) & \texttt{chk\_transfer\_diff\_accounts} trên \texttt{TRANSFER}. \\
+\texttt{BR4} & Chỉ tài khoản \texttt{ACTIVE} được gửi, nhận, nạp, rút & Trigger + Thủ tục & \texttt{trg\_bh\_before\_insert\_active}, \texttt{trg\_transfer\_before\_insert} (bỏ qua dòng \texttt{FAILED}). \\
+\texttt{BR5} & Hai tài khoản chuyển tiền cùng loại tiền & Trigger + Thủ tục & \texttt{trg\_transfer\_before\_insert} (bỏ qua dòng \texttt{FAILED}) và kiểm tra trong \texttt{sp\_transfer}. \\
+\texttt{BR6} & \texttt{idempotency\_key} là duy nhất & Lược đồ + Thủ tục & \texttt{uq\_transfer\_idempotency\_key} và xử lý gửi lặp trong \texttt{sp\_transfer}. \\
+\texttt{BR7} & Lịch sử số dư chỉ thêm mới, bất biến & Trigger & \texttt{trg\_bh\_no\_update}, \texttt{trg\_bh\_no\_delete} trên \texttt{BALANCE\_HISTORY}. \\
+\texttt{BR8} & Số dư sau khớp công thức và khớp \texttt{ACCOUNT} & Lược đồ + View & \texttt{chk\_bh\_balance\_math} và view đối soát \texttt{v\_balance\_mismatch}. \\
+\texttt{BR9} & Giao dịch \texttt{SUCCESS} bất biến & Trigger & \texttt{trg\_transfer\_no\_}\allowbreak\texttt{update\_success}, \texttt{trg\_transfer\_no\_}\allowbreak\texttt{delete\_success}. \\
+\texttt{BR10} & Email và số điện thoại là duy nhất & Lược đồ (\texttt{UNIQUE}) & \texttt{uq\_app\_user\_email}, \texttt{uq\_app\_user\_phone} trên \texttt{APP\_USER}. \\
+\texttt{BR11} & Tối đa 1 tài khoản mỗi loại tiền/người & Lược đồ (\texttt{UNIQUE}) & \texttt{uq\_account\_user\_currency} trên \texttt{ACCOUNT}. \\
+\texttt{BR12} & Chỉ đóng tài khoản khi số dư bằng 0 & Trigger & \texttt{trg\_account\_before\_}\allowbreak\texttt{update\_close} trên \texttt{ACCOUNT}. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Thiết kế giao dịch nguyên tử và thuật toán \texttt{sp\_transfer}}
+Thủ tục chuyển tiền \texttt{sp\_transfer} (\texttt{sql/03\_procedures\_transfer.sql}) được thiết kế theo mô hình giao dịch nguyên tử kết hợp khóa bi quan có thứ tự (Hình~\ref{fig:transfer-flow}). Mọi bước kiểm tra quyền và đầu vào tĩnh được thực hiện trước \texttt{START TRANSACTION} nhằm tránh ghi vết \texttt{FAILED} cho các lỗi định dạng. Khi vi phạm quy tắc nghiệp vụ động (tài khoản không \texttt{ACTIVE}, khác loại tiền, không đủ số dư), thủ tục hoàn tác toàn bộ thay đổi số dư và lưu một dòng \texttt{TRANSFER} ở trạng thái \texttt{FAILED} trong giao dịch riêng để phục vụ kiểm toán. Nếu gặp lỗi bế tắc (\texttt{1213}) hoặc trùng khóa đồng thời (\texttt{1062}), vòng lặp tự động hoàn tác và thử lại tối đa 3 lần.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  flowbox/.style={
+    draw=#1, fill=#1!8, rounded corners=4pt,
+    text width=0.88\textwidth, align=left,
+    inner sep=6.5pt, font=\small
+  },
+  flowarr/.style={-{Stealth[length=5pt]}, thick, draw=black!60}
+]
+  \node[flowbox=blue] (s1) {\textbf{Bước 1 -- Kiểm tra quyền \& đầu vào tĩnh (trước giao dịch):} kiểm tra \texttt{fn\_has\_permission(p\_actor\_id, 'TRANSFER', 'CREATE')}, \texttt{fn\_owns\_account}, \texttt{p\_amount > 0}, \texttt{from <> to}, \texttt{idempotency\_key} khác rỗng. Nếu sai $\Rightarrow$ \texttt{SIGNAL AUTH:/INPUT:} (không ghi \texttt{FAILED}).};
+  \node[flowbox=teal, below=4.5mm of s1] (s2) {\textbf{Bước 2 -- Vòng lặp thử lại (\texttt{attempt $\le$ 3}) \& Kiểm tra Idempotency (\texttt{BR6}):} mở \texttt{START TRANSACTION}; tra cứu \texttt{idempotency\_key}. Nếu đã tồn tại và khớp tham số $\Rightarrow$ \texttt{COMMIT}, trả về \texttt{transfer\_id} và \texttt{status} cũ; nếu lệch tham số $\Rightarrow$ \texttt{SIGNAL INPUT:}.};
+  \node[flowbox=orange, below=4.5mm of s2] (s3) {\textbf{Bước 3 -- Khóa dòng theo thứ tự tăng dần (\texttt{NFR2}):} khóa \texttt{SELECT ... FOR UPDATE} trên \texttt{min(from, to)} trước, \texttt{max(from, to)} sau. Kiểm tra hai tài khoản tồn tại, đều \texttt{ACTIVE}, cùng \texttt{currency\_code} và đủ số dư. Nếu sai nghiệp vụ $\Rightarrow$ \texttt{ROLLBACK}, ghi 1 dòng \texttt{TRANSFER (FAILED)} ở giao dịch riêng rồi \texttt{SIGNAL STATE:}.};
+  \node[flowbox=green!60!black, below=4.5mm of s3] (s4) {\textbf{Bước 4 -- Thực thi nguyên tử \& Xác nhận (\texttt{COMMIT}):} chèn \texttt{TRANSFER (PENDING)} $\to$ trừ nguồn, cộng đích $\to$ ghi 2 dòng \texttt{BALANCE\_HISTORY} (\texttt{DEBIT}, \texttt{CREDIT}) $\to$ cập nhật \texttt{TRANSFER = 'SUCCESS'} $\to$ \texttt{COMMIT}. Nếu gặp lỗi \texttt{1213} hoặc \texttt{1062} $\Rightarrow$ \texttt{ROLLBACK} và quay lại Bước 2 (tối đa 3 lần).};
+
+  \draw[flowarr] (s1.south) -- (s2.north);
+  \draw[flowarr] (s2.south) -- (s3.north);
+  \draw[flowarr] (s3.south) -- (s4.north);
+\end{tikzpicture}
+\caption{Quy trình xử lý nguyên tử, chống gửi lặp và chống bế tắc của thủ tục \texttt{sp\_transfer}.}
+\label{fig:transfer-flow}
+\end{figure}
+
+\subsection{Phân quyền hai lớp và bộ dữ liệu kiểm chứng}
+Để bảo đảm nguyên tắc quyền tối thiểu (\texttt{NFR3}), hệ thống tách biệt phân quyền thành hai lớp bổ trợ: lớp nghiệp vụ sử dụng 4 bảng RBAC kết hợp hàm \texttt{fn\_has\_permission} và \texttt{fn\_owns\_account} bên trong mỗi thủ tục; lớp hệ quản trị CSDL sử dụng 4 MySQL role và 4 tài khoản dịch vụ trong \texttt{sql/05\_security.sql} (Bảng~\ref{tab:rbac-matrix}). Do các thủ tục chạy theo chế độ \texttt{SQL SECURITY DEFINER} mặc định, tài khoản dịch vụ chỉ cần quyền \texttt{EXECUTE} mà không cần bất kỳ quyền \texttt{SELECT}/\texttt{INSERT}/\texttt{UPDATE}/\texttt{DELETE} trực tiếp nào trên bảng. Bộ dữ liệu mẫu (\texttt{sql/06\_seed.sql}) gồm 2 loại tiền (\texttt{VND}, \texttt{USD}), 4 vai trò, 14 quyền, 6 người dùng (mật khẩu băm giả định dạng bcrypt) và 6 tài khoản (bao gồm tài khoản \texttt{'1000000004'} số dư \texttt{0} và \texttt{'1000000006'} trạng thái \texttt{FROZEN}) nhằm bao phủ toàn bộ các tình huống biên khi kiểm thử.
+
+\begin{table}[htbp]
+\centering
+\caption{Ma trận phân quyền hai lớp giữa RBAC nghiệp vụ và MySQL Native Roles (\texttt{05\_security.sql}).}
+\label{tab:rbac-matrix}
+\begin{tabular}{@{}P{0.14\textwidth}P{0.31\textwidth}P{0.32\textwidth}P{0.15\textwidth}@{}}
+\toprule
+\textbf{Vai trò} & \textbf{Quyền RBAC (\texttt{PERMISSION})} & \textbf{Thủ tục được \texttt{EXECUTE} (\texttt{role\_*})} & \textbf{Quyền trên bảng} \\
+\midrule
+\texttt{CUSTOMER} & \texttt{ACCOUNT.READ\_OWN}, \texttt{TRANSFER.CREATE}, \texttt{TRANSFER.READ\_OWN}, \texttt{HISTORY.READ\_OWN} & \texttt{sp\_transfer}, \texttt{sp\_account\_statement}, \texttt{sp\_search\_transfers} & Không có \\
+\texttt{TELLER} & \texttt{ACCOUNT.READ\_ALL}, \texttt{ACCOUNT.OPEN}, \texttt{DEPOSIT.CREATE}, \texttt{WITHDRAW.CREATE}, \texttt{TRANSFER.READ\_ALL}, \texttt{HISTORY.READ\_ALL} & \texttt{sp\_open\_account}, \texttt{sp\_deposit}, \texttt{sp\_withdraw}, \texttt{sp\_account\_statement}, \texttt{sp\_search\_transfers} & Không có \\
+\texttt{AUDITOR} & \texttt{ACCOUNT.READ\_ALL}, \texttt{TRANSFER.READ\_ALL}, \texttt{HISTORY.READ\_ALL} & \texttt{sp\_account\_statement}, \texttt{sp\_search\_transfers} (+ \texttt{SELECT} view \texttt{v\_balance\_mismatch}) & Không có (tuyệt đối chỉ đọc) \\
+\texttt{ADMIN} & \texttt{USER.MANAGE}, \texttt{ROLE.ASSIGN}, \texttt{ACCOUNT.OPEN}, \texttt{ACCOUNT.FREEZE}, \texttt{ACCOUNT.CLOSE}, \texttt{ACCOUNT.READ\_ALL} & \texttt{sp\_register\_user}, \texttt{sp\_open\_account}, \texttt{sp\_set\_account\_status}, \texttt{sp\_assign\_role} & Không có \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Triển khai và khả năng tái tạo}
+
+\subsection{Môi trường triển khai và tổ chức kho mã nguồn}
+Toàn bộ mã nguồn SQL được viết theo chuẩn MySQL \texttt{8.0.16+} (không sử dụng cú pháp đặc thù của phiên bản \texttt{9.x}, không phụ thuộc Docker) và đã được kiểm chứng thực tế trên MySQL Community Server \texttt{9.7.0} với engine InnoDB và bảng mã \texttt{utf8mb4}. Việc cài đặt và tái tạo kết quả chỉ yêu cầu công cụ dòng lệnh \texttt{mysql} chuẩn (hoặc MySQL Workbench đối với từng tệp đơn lẻ). Chi tiết hướng dẫn vận hành và tài liệu thiết kế được tổ chức đồng bộ trong kho mã nguồn tại \texttt{README.md}, \texttt{sql/install.sql} và thư mục \texttt{docs/} (Bảng~\ref{tab:repo-structure}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tổ chức kho mã nguồn của dự án \texttt{bank-management-system}.}
+\label{tab:repo-structure}
+\begin{tabular}{@{}P{0.31\textwidth}P{0.12\textwidth}P{0.49\textwidth}@{}}
+\toprule
+\textbf{Thư mục / Tệp} & \textbf{Số lượng} & \textbf{Vai trò trong hệ thống} \\
+\midrule
+\texttt{sql/01\_schema.sql}, \texttt{sql/06\_seed.sql} & 2 tệp & Tạo 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục \texttt{NFR4} và nạp bộ dữ liệu mẫu chuẩn ban đầu. \\
+\texttt{sql/02\_functions.sql}, \texttt{sql/02\_triggers.sql} & 2 tệp & Cài đặt 2 hàm kiểm tra RBAC/sở hữu tài khoản và 7 trigger bảo vệ \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12}. \\
+\texttt{sql/03\_procedures\_*.sql} & 3 tệp & Nhóm 7 thủ tục nghiệp vụ: quản trị (\texttt{admin}), nạp/rút (\texttt{money}) và chuyển tiền nguyên tử (\texttt{transfer}). \\
+\texttt{sql/04\_reports.sql}, \texttt{sql/05\_security.sql} & 2 tệp & Tạo 2 thủ tục báo cáo, view \texttt{v\_balance\_mismatch}, 4 MySQL role và 4 tài khoản demo. \\
+\texttt{sql/install.sql} & 1 tệp & Kịch bản cài đặt tự động gọi 9 tệp trên theo đúng thứ tự phụ thuộc bằng lệnh \texttt{source}. \\
+\texttt{demo/*.sql} & 7 tệp & Bộ 6 kịch bản kiểm thử đơn vị/tích hợp (\texttt{checks\_1}, \texttt{checks\_2}, \texttt{admin}, \texttt{transfer}, \texttt{report}, \texttt{security}) và kịch bản trình diễn \texttt{demo.sql}. \\
+\texttt{docs/*}, \texttt{README.md} & 5 tệp & Tài liệu ERD (\texttt{erd.png}, \texttt{erd.md}), từ điển dữ liệu, bảng truy vết \texttt{FR/BR/NFR} và hướng dẫn chạy. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Thứ tự nạp phụ thuộc và quy trình tái tạo hệ thống}
+Thứ tự thực thi các tệp SQL là điều kiện bắt buộc để tái tạo cơ sở dữ liệu sạch lỗi (Hình~\ref{fig:install-pipeline}). Cụ thể, \texttt{sql/06\_seed.sql} phải được nạp trước \texttt{sql/02\_triggers.sql} vì dữ liệu mẫu khởi tạo một dòng lịch sử số dư cho tài khoản \texttt{1000000006} đang ở trạng thái \texttt{FROZEN}; nếu cài trigger \texttt{BR4} trước khi nạp seed, thao tác khởi tạo này sẽ bị từ chối.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  pipebox/.style={
+    draw=#1, fill=#1!8, rounded corners=3pt,
+    text width=4.45cm, minimum height=1.25cm,
+    align=center, font=\footnotesize, inner sep=4pt
+  },
+  pipearr/.style={-{Stealth[length=4.5pt]}, semithick, draw=black!65}
+]
+  \node[pipebox=green!60!black] (p1) {\textbf{Bước 1}\\\texttt{01\_schema.sql}\\9 bảng, 12 \texttt{CHECK}, 3 chỉ mục};
+  \node[pipebox=green!60!black, right=4.5mm of p1] (p2) {\textbf{Bước 2}\\\texttt{06\_seed.sql}\\Nạp 6 user, 6 TK (gồm \texttt{FROZEN})};
+  \node[pipebox=teal, right=4.5mm of p2] (p3) {\textbf{Bước 3}\\\texttt{02\_functions.sql}\\2 hàm kiểm tra quyền RBAC};
+
+  \node[pipebox=orange, below=6.5mm of p1] (p4) {\textbf{Bước 4}\\\texttt{02\_triggers.sql}\\7 trigger (\texttt{BR4, 5, 7, 9, 12})};
+  \node[pipebox=teal, right=4.5mm of p4] (p5) {\textbf{Bước 5}\\\texttt{03\_procedures\_admin.sql}\\4 thủ tục quản trị};
+  \node[pipebox=teal, right=4.5mm of p5] (p6) {\textbf{Bước 6}\\\texttt{03\_procedures\_money.sql}\\2 thủ tục nạp / rút tiền};
+
+  \node[pipebox=teal, below=6.5mm of p4] (p7) {\textbf{Bước 7}\\\texttt{03\_procedures\_transfer.sql}\\\texttt{sp\_transfer} nguyên tử};
+  \node[pipebox=cyan!70!black, right=4.5mm of p7] (p8) {\textbf{Bước 8}\\\texttt{04\_reports.sql}\\2 thủ tục báo cáo \& 1 view};
+  \node[pipebox=blue, right=4.5mm of p8] (p9) {\textbf{Bước 9}\\\texttt{05\_security.sql}\\4 MySQL role \& 4 tài khoản demo};
+
+  \draw[pipearr] (p1.east) -- (p2.west);
+  \draw[pipearr] (p2.east) -- (p3.west);
+  \draw[pipearr] (p3.south) -- ++(0,-3.25mm) -| (p4.north);
+  \draw[pipearr] (p4.east) -- (p5.west);
+  \draw[pipearr] (p5.east) -- (p6.west);
+  \draw[pipearr] (p6.south) -- ++(0,-3.25mm) -| (p7.north);
+  \draw[pipearr] (p7.east) -- (p8.west);
+  \draw[pipearr] (p8.east) -- (p9.west);
+\end{tikzpicture}
+\caption{Thứ tự nạp 9 tệp SQL trong \texttt{sql/install.sql} nhằm thỏa mãn toàn bộ phụ thuộc lược đồ và trigger.}
+\label{fig:install-pipeline}
+\end{figure}
+
+Để tái tạo toàn bộ hệ thống và kết quả kiểm chứng từ đầu tại thư mục gốc của repo, người đánh giá thực hiện ba bước:
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Cài đặt một lệnh:} chạy \texttt{mysql -u root -p -{}-commands -{}-force < sql/install.sql} (hoặc gõ \texttt{source sql/install.sql} bên trong dấu nhắc \texttt{mysql>}). Cờ \texttt{-{}-commands} cần thiết trên MySQL \texttt{9.x} khi dùng chuyển hướng đầu vào để bật lệnh \texttt{source} phía client.
+  \item \textbf{Kiểm tra ràng buộc và trigger (không đổi dữ liệu):} chạy \texttt{demo/checks\_1.sql} và \texttt{demo/checks\_2.sql} với cờ \texttt{-{}-force -{}-table}; hai kịch bản này bọc lệnh thử trong \texttt{START TRANSACTION ... ROLLBACK} nên giữ nguyên trạng dữ liệu mẫu.
+  \item \textbf{Kiểm tra thủ tục, báo cáo, phân quyền và demo:} chạy lần lượt \texttt{demo/admin\_checks.sql}, \texttt{demo/transfer\_checks.sql}, \texttt{demo/report\_checks.sql}, \texttt{demo/security\_checks.sql} (từng phần theo từng tài khoản \texttt{app\_*}) hoặc \texttt{demo/demo.sql}. Do các thủ tục tự \texttt{COMMIT} bên trong, trước khi chạy kịch bản mới cần nạp lại từ \texttt{sql/install.sql}.
+\end{enumerate}
+
+\subsection{Quy ước giao diện thủ tục và chuẩn hóa mã lỗi}
+Mọi thủ tục lưu trữ đều nhận tham số đầu tiên là \texttt{p\_actor\_id INT}, kiểm tra quyền bằng \texttt{fn\_has\_permission} và tính hợp lệ đầu vào trước khi mở \texttt{START TRANSACTION}, đồng thời đăng ký \texttt{EXIT HANDLER FOR SQLEXCEPTION} để tự động \texttt{ROLLBACK; RESIGNAL} khi phát sinh lỗi. Nhờ vậy, thông báo lỗi trả ra từ cơ sở dữ liệu được chuẩn hóa rõ ràng theo từng tầng phòng thủ (Bảng~\ref{tab:error-conventions}).
+
+\begin{table}[htbp]
+\centering
+\caption{Quy ước phân loại thông báo và mã lỗi theo từng tầng phòng thủ của \texttt{bank\_db}.}
+\label{tab:error-conventions}
+\begin{tabular}{@{}P{0.21\textwidth}P{0.23\textwidth}P{0.48\textwidth}@{}}
+\toprule
+\textbf{Nhãn / Mã lỗi} & \textbf{Tầng phát sinh} & \textbf{Ý nghĩa và ví dụ tiêu biểu} \\
+\midrule
+\texttt{AUTH:} (mã \texttt{1644}) & Thủ tục lưu trữ & Thiếu quyền RBAC hoặc không sở hữu tài khoản nguồn (\texttt{AUTH: permission denied}). \\
+\texttt{INPUT:} (mã \texttt{1644}) & Thủ tục lưu trữ & Đầu vào không hợp lệ, thiếu trường hoặc sai tham số idempotency (\texttt{INPUT: amount must be positive}). \\
+\texttt{STATE:} (mã \texttt{1644}) & Thủ tục lưu trữ & Vi phạm trạng thái nghiệp vụ động (\texttt{STATE: insufficient funds}, \texttt{STATE: a CLOSED account cannot change status}). \\
+\texttt{BRx:} (mã \texttt{1644}) & Trigger (\texttt{02\_triggers.sql}) & Chặn vi phạm \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12} (\texttt{BR7: balance history is append-only}). \\
+\texttt{1062}, \texttt{1452}, \texttt{3819} & Lược đồ MySQL & Vi phạm ràng buộc \texttt{UNIQUE} (\texttt{BR6}, \texttt{BR10}, \texttt{BR11}), khóa ngoại \texttt{FOREIGN KEY} và \texttt{CHECK} (\texttt{BR1}, \texttt{BR2}, \texttt{BR3}, \texttt{BR8}). \\
+\texttt{1142}, \texttt{1370} & Phân quyền MySQL & Từ chối thao tác trực tiếp trên bảng (\texttt{1142}) hoặc gọi thủ tục không được cấp \texttt{EXECUTE} (\texttt{1370}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Kết quả và thảo luận}
+
+\subsection{Tổng hợp kết quả kiểm thử trên MySQL 9.7.0}
+Toàn bộ kịch bản cài đặt và các bộ kiểm thử chức năng, ràng buộc, báo cáo, phân quyền đã được thực thi trực tiếp trên MySQL Community Server \texttt{9.7.0} (engine InnoDB, \texttt{utf8mb4}). Các kịch bản kiểm tra đều bao gồm cả ca hợp lệ (\emph{positive}) lẫn ca cố tình vi phạm (\emph{negative}) để xác nhận cơ sở dữ liệu tự từ chối đúng nguyên nhân. Riêng Bước 11 trong \texttt{demo/demo.sql} là hướng dẫn thực hành khóa đồng thời trên hai cửa sổ kết nối song song nên không chạy tự động trong luồng tuần tự (Bảng~\ref{tab:test-results}).
+
+\begin{longtable}{@{}P{0.23\textwidth}P{0.23\textwidth}P{0.36\textwidth}P{0.10\textwidth}@{}}
+\caption{Tổng hợp kết quả chạy thực tế các kịch bản cài đặt và kiểm thử trên MySQL 9.7.0.}
+\label{tab:test-results}\\
+\toprule
+\textbf{Kịch bản} & \textbf{Phạm vi kiểm tra} & \textbf{Kết quả thực tế ghi nhận} & \textbf{Đánh giá} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Kịch bản} & \textbf{Phạm vi kiểm tra} & \textbf{Kết quả thực tế ghi nhận} & \textbf{Đánh giá} \\
+\midrule
+\endhead
+\texttt{sql/install.sql} & Cài đặt toàn bộ 9 tệp SQL theo thứ tự & Nạp sạch lỗi với \texttt{-{}-commands}; tạo đủ 9 bảng, 1 view, 7 trigger, 2 hàm, 9 thủ tục. & Đạt \\
+\texttt{demo/checks\_1.sql} & Ràng buộc lược đồ \& chỉ mục & 12/12 lệnh sai bị từ chối (\texttt{3819}, \texttt{1062}, \texttt{1452}); đủ 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục \texttt{NFR4}; đối soát \texttt{BR8} rỗng. & Đạt \\
+\texttt{demo/checks\_2.sql} & Hàm RBAC \& 7 trigger nghiệp vụ & 15/15 lệnh gọi hàm đúng giá trị; 9/9 lệnh sai bị chặn nhãn \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12}; 6/6 ca hợp lệ thành công; dữ liệu nguyên trạng sau \texttt{ROLLBACK}. & Đạt \\
+\texttt{demo/}\newline\texttt{admin\_checks.sql} & 4 thủ tục quản trị (\texttt{03\_procedures\_}\newline\texttt{admin.sql}) & 19/19 lệnh sai bị từ chối đúng thông báo (\texttt{AUTH:}, \texttt{INPUT:}, \texttt{STATE:}, \texttt{BR12}, \texttt{1062}); 7/7 ca hợp lệ thành công; 4/4 truy vấn tổng kết khớp. & Đạt \\
+\texttt{demo/}\newline\texttt{report\_checks.sql} & Báo cáo, lọc giao dịch \& view đối soát & Đủ 8/8 nhóm kiểm tra (sao kê, lọc trạng thái/tiền tệ/khoảng tiền, phân quyền); \texttt{v\_balance\_mismatch} rỗng; tổng 9 thủ tục. & Đạt \\
+\texttt{demo/}\newline\texttt{security\_checks.sql} & 4 MySQL role \& 4 tài khoản \texttt{app\_*} & Chặn mọi truy cập trực tiếp bảng (\texttt{ERROR 1142}) và thủ tục ngoài quyền (\texttt{ERROR 1370}); cho phép đúng thủ tục/view đã cấp. & Đạt \\
+\texttt{demo/demo.sql} & Kịch bản trình diễn 11 bước & Bước 1--10 khớp số liệu thật (\texttt{total\_tables = 9}, 17/17 lệnh sai bị chặn, tổng số dư \texttt{75.550.000}, đối soát \texttt{BR8} rỗng); Bước 11 hướng dẫn chạy 2 phiên. & Đạt (B1--10) \\
+\bottomrule
+\end{longtable}
+
+Ngoài các kịch bản trên, thủ tục \texttt{sp\_transfer} cũng đã có kịch bản kiểm thử chuyên biệt tại \texttt{demo/}\allowbreak\texttt{transfer\_checks.sql} và được kiểm chứng trực tiếp xuyên suốt trong \texttt{demo/}\allowbreak\texttt{report\_checks.sql}, \texttt{demo/}\allowbreak\texttt{security\_checks.sql} và \texttt{demo/demo.sql} (bao gồm ca thành công, chống gửi lặp \texttt{idempotency\_key} và 3 ca từ chối ghi dòng \texttt{FAILED}).
+
+\subsection{Phân tích bảo toàn số dư và đối soát sổ cái}
+Trong kịch bản \texttt{demo/demo.sql}, tổng số dư toàn hệ thống được theo dõi chặt chẽ qua các trạng thái chuyển tiền thành công, giao dịch bị từ chối và giao dịch tiền mặt (Hình~\ref{fig:balance-conservation}). Khi chuyển tiền nội bộ (\texttt{1.000.000} đồng) hoặc khi ba lệnh chuyển tiền vi phạm bị từ chối và ghi dòng \texttt{FAILED}, tổng số dư toàn hệ thống giữ nguyên ở mức \texttt{75.250.000} ($\Delta = 0$). Chỉ khi giao dịch viên nạp \texttt{500.000} và rút \texttt{200.000}, tổng số dư mới biến thiên đúng bằng phần chênh lệch ròng (\texttt{75.550.000}, $\Delta = +300.000$), đồng thời truy vấn đối soát \texttt{v\_balance\_mismatch} trả về \texttt{0} dòng sai lệch ở mọi bước.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  balbox/.style={
+    draw=#1, fill=#1!8, rounded corners=3pt,
+    text width=3.15cm, minimum height=1.65cm,
+    align=center, font=\footnotesize, inner sep=4.5pt
+  },
+  balarr/.style={-{Stealth[length=4.5pt]}, semithick, draw=black!65}
+]
+  \node[balbox=blue] (b1) {\textbf{Khởi tạo (\texttt{06\_seed})}\\6 tài khoản\\Tổng: \texttt{75.250.000}};
+  \node[balbox=green!60!black, right=5mm of b1] (b2) {\textbf{Bước 3: Chuyển tiền}\\Chuyển \texttt{1.000.000}\\Tổng: \texttt{75.250.000} ($\Delta=0$)};
+  \node[balbox=orange, right=5mm of b2] (b3) {\textbf{Bước 5: 3 ca \texttt{FAILED}}\\Vượt dư, \texttt{FROZEN}, khác tiền\\Tổng: \texttt{75.250.000} ($\Delta=0$)};
+  \node[balbox=teal, right=5mm of b3] (b4) {\textbf{Bước 7: Nạp / Rút}\\Nạp \texttt{+500.000}, rút \texttt{-200.000}\\Tổng: \texttt{75.550.000} ($\Delta = +300.000$)};
+
+  \draw[balarr] (b1.east) -- (b2.west);
+  \draw[balarr] (b2.east) -- (b3.west);
+  \draw[balarr] (b3.east) -- (b4.west);
+\end{tikzpicture}
+\caption{Diễn biến tổng số dư toàn hệ thống (\texttt{SUM(balance)}) qua các giai đoạn chính trong kịch bản \texttt{demo/demo.sql}.}
+\label{fig:balance-conservation}
+\end{figure}
+
+\subsection{Thảo luận các phát hiện kỹ thuật thực tế}
+Quá trình triển khai và kiểm thử thực tế trên MySQL \texttt{9.7.0} làm rõ một số hành vi kỹ thuật quan trọng cần lưu ý khi vận hành cũng như tái lập kết quả (Bảng~\ref{tab:mysql97-findings}).
+
+\begin{table}[htbp]
+\centering
+\caption{Các phát hiện kỹ thuật thực tế ghi nhận trong quá trình kiểm thử trên MySQL 9.7.0.}
+\label{tab:mysql97-findings}
+\begin{tabular}{@{}P{0.25\textwidth}P{0.34\textwidth}P{0.33\textwidth}@{}}
+\toprule
+\textbf{Hiện tượng ghi nhận} & \textbf{Nguyên nhân kỹ thuật} & \textbf{Cách xử lý trong dự án} \\
+\midrule
+Lệnh \texttt{source} báo lỗi \texttt{1064} khi chạy \texttt{< sql/install.sql} & Trình khách \texttt{mysql} phiên bản \texttt{9.7.0} tắt mặc định tùy chọn \texttt{-{}-commands} ở chế độ chạy lô (\emph{batch}). & Bổ sung cờ \texttt{-{}-commands} khi chạy chuyển hướng đầu vào và ghi chú rõ trong \texttt{sql/install.sql}, \texttt{README.md}. \\
+\texttt{REVOKE ALL ON bank\_db.*} báo lỗi \texttt{1141} trên role mới & MySQL không cho thu hồi quyền ở mức cơ sở dữ liệu khi role đó chưa từng được cấp quyền nào trước đó. & Không dùng \texttt{REVOKE} rỗng; chỉ cấp tường minh quyền \texttt{EXECUTE} (và \texttt{SELECT} view) trong \texttt{05\_security.sql}. \\
+Đếm \texttt{information\_schema.}\newline\texttt{tables} ra \texttt{10} sau khi nạp báo cáo & Truy vấn không lọc \texttt{table\_type} sẽ đếm cả view \texttt{v\_balance\_mismatch} cùng 9 bảng dữ liệu. & Bổ sung điều kiện \texttt{table\_type = 'BASE TABLE'} trong \texttt{demo/demo.sql} để trả về chính xác \texttt{9} bảng. \\
+Phân biệt chặn tầng MySQL và chặn tầng RBAC & Một tài khoản \texttt{app\_*} có thể thiếu quyền \texttt{EXECUTE} (\texttt{1370}) hoặc truyền \texttt{p\_actor\_id} sai vai trò (\texttt{AUTH:}). & Kiểm tra riêng tầng quyền MySQL tại \texttt{security\_checks.sql} và tầng RBAC qua \texttt{p\_actor\_id} tại các file kiểm tra thủ tục. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{Giới hạn}
+
+\subsection{Tổng hợp các giới hạn về kỹ thuật, dữ liệu và an toàn}
+Việc nhận diện rõ các giới hạn kỹ thuật, dữ liệu và an toàn giúp đánh giá đúng phạm vi minh chứng của đồ án, đồng thời định hướng các điểm cần hoàn thiện trước khi đưa vào vận hành thực tế (Bảng~\ref{tab:limitations}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp các giới hạn đã biết về kỹ thuật, dữ liệu, đánh giá và an toàn của cơ sở dữ liệu \texttt{bank\_db}.}
+\label{tab:limitations}
+\begin{tabular}{@{}P{0.14\textwidth}P{0.23\textwidth}P{0.31\textwidth}P{0.24\textwidth}@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Giới hạn hiện tại} & \textbf{Nguyên nhân / Ảnh hưởng} & \textbf{Hướng khắc phục đề xuất} \\
+\midrule
+An toàn \& Xác thực & Ranh giới tin cậy của tham số \texttt{p\_actor\_id} & Tầng CSDL không tự xác thực phiên đăng nhập; phải tin tưởng giá trị \texttt{p\_actor\_id} do backend truyền vào. & Kết hợp tầng API xác thực JWT/phiên chặt chẽ và giữ \texttt{app\_*} làm tài khoản dịch vụ. \\
+Dữ liệu \& Đánh giá & Bộ dữ liệu kiểm thử quy mô nhỏ (6 người dùng, 6 tài khoản) & Đủ kiểm chứng đúng đắn nghiệp vụ nhưng chưa đo được hiệu năng chỉ mục \texttt{NFR4} ở tải lớn. & Sinh tập dữ liệu lớn giả lập và đo chi phí truy vấn bằng \texttt{EXPLAIN ANALYZE}. \\
+Kỹ thuật (Đồng thời) & Sinh số tài khoản bằng \texttt{MAX + 1} trong \texttt{sp\_open\_account} & Hai lệnh mở tài khoản chạy đồng thời có thể tính trùng số, khiến một lệnh bị khóa chính từ chối. & Dùng bảng cấp phát số thứ tự riêng hoặc sinh mã kết hợp vòng lặp thử lại. \\
+Kỹ thuật (Mở rộng) & Chưa cài đặt phân vùng bảng (\texttt{PARTITION}) & Dữ liệu \texttt{BALANCE\_HISTORY} tăng dài hạn trên một bảng đơn có thể làm chậm tác vụ lưu trữ. & Áp dụng phân vùng theo thời gian (\texttt{RANGE} trên \texttt{changed\_at}) khi quy mô lớn. \\
+Bảo mật triển khai & Mật khẩu băm giả (\texttt{06\_seed.sql}) và mật khẩu demo tĩnh (\texttt{05\_security.sql}) & Chỉ phục vụ môi trường học tập và tái tạo kiểm thử; không an toàn nếu giữ nguyên khi vận hành. & Đổi mật khẩu tài khoản dịch vụ và băm mật khẩu thật bằng bcrypt/Argon2 ở ứng dụng. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ranh giới tin cậy giữa tầng ứng dụng và tầng cơ sở dữ liệu}
+Do đề tài chỉ thực hiện tầng cơ sở dữ liệu, phần xác thực người dùng cuối và quản lý phiên làm việc nằm ngoài phạm vi cài đặt. Khi triển khai hệ thống hoàn chỉnh, bốn tài khoản MySQL (\texttt{app\_customer}, \texttt{app\_teller}, \texttt{app\_auditor}, \texttt{app\_admin}) đóng vai trò tài khoản dịch vụ của backend chứ không cấp trực tiếp cho từng người dùng cuối (Hình~\ref{fig:trust-boundary}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  tbox/.style={
+    draw=#1, fill=#1!8, rounded corners=3pt,
+    text width=3.55cm, minimum height=1.95cm,
+    align=center, font=\footnotesize, inner sep=5pt
+  },
+  tarr/.style={-{Stealth[length=4.5pt]}, semithick, draw=black!65}
+]
+  \node[tbox=gray!70!black, text width=3.15cm] (u) {\textbf{Người dùng cuối}\\Khách hàng, Giao dịch viên,\\Kiểm toán viên, Quản trị viên};
+  \node[tbox=orange, right=14mm of u] (app) {\textbf{Tầng Ứng dụng (Ngoài CSDL)}\\Xác thực đăng nhập, quản lý phiên,\\băm mật khẩu, ánh xạ $\to$ \texttt{p\_actor\_id}};
+  \node[tbox=blue, text width=3.85cm, right=20mm of app] (db) {\textbf{Tầng CSDL (\texttt{bank\_db})}\\Kết nối qua tài khoản \texttt{app\_*},\\chỉ \texttt{EXECUTE} thủ tục, kiểm tra RBAC};
+
+  \draw[dashed, thick, red!70] ([xshift=10mm, yshift=-1.15cm]app.east) -- ([xshift=10mm, yshift=1.25cm]app.east)
+    node[above, font=\scriptsize, text=red!75!black]{Ranh giới tin cậy};
+  \draw[tarr] (u.east) -- node[above=2pt, font=\scriptsize]{Yêu cầu} (app.west);
+  \draw[tarr] (app.east) -- node[above=2pt, font=\scriptsize, fill=white, inner sep=1.5pt]{\texttt{p\_actor\_id}} (db.west);
+\end{tikzpicture}
+\caption{Ranh giới tin cậy giữa tầng ứng dụng và tầng cơ sở dữ liệu \texttt{bank\_db}.}
+\label{fig:trust-boundary}
+\end{figure}
+
+\section{Kết luận}
+
+\subsection{Tổng kết kết quả đạt được và bài học kinh nghiệm}
+Đồ án đã thiết kế, cài đặt và kiểm chứng hoàn chỉnh tầng cơ sở dữ liệu cho hệ thống quản lý tài khoản và chuyển tiền ngân hàng (\texttt{bank\_db}, Nhóm 5) trên MySQL \texttt{8.0.16+} (chạy thật trên MySQL \texttt{9.7.0}). Các kết luận chính được hậu thuẫn trực tiếp bởi kết quả thực thi trong kho mã nguồn:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Mô hình dữ liệu chặt chẽ và tự bảo vệ:} 9 bảng chuẩn hóa, 12 ràng buộc \texttt{CHECK}, các khóa \texttt{UNIQUE}/\texttt{FOREIGN KEY} (\texttt{RESTRICT}) cùng 7 trigger đảm bảo trọn vẹn 12 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR12}) ngay tại tầng CSDL.
+  \item \textbf{Giao dịch nguyên tử và an toàn đồng thời:} thủ tục \texttt{sp\_transfer} thực thi trừ nguồn, cộng đích, ghi 2 dòng \texttt{BALANCE\_HISTORY} và cập nhật \texttt{SUCCESS} trong một giao dịch duy nhất; khóa \texttt{FOR UPDATE} theo thứ tự tăng dần kết hợp retry tối đa 3 lần giúp phòng tránh bế tắc, đồng thời bảo toàn tính lũy đẳng (\texttt{BR6}) và lưu vết \texttt{FAILED}.
+  \item \textbf{Kiểm soát truy cập hai lớp và khả năng tái tạo:} 4 MySQL role chỉ cấp quyền \texttt{EXECUTE} (cùng \texttt{SELECT} view đối soát cho kiểm toán viên) kết hợp kiểm tra RBAC qua \texttt{fn\_has\_permission}; toàn bộ hệ thống dựng lại bằng một lệnh \texttt{sql/install.sql} và đạt toàn bộ kiểm thử trong \texttt{demo/}.
+\end{itemize}
+
+Qua quá trình thực hiện, nhóm rút ra ba bài học kỹ thuật trọng tâm: (1) phòng thủ nhiều lớp tại CSDL ngăn chặn hiệu quả sai lệch số dư ngay cả khi thao tác ngoài ứng dụng; (2) việc tách lỗi đầu vào tĩnh ra trước giao dịch và lưu vết \texttt{FAILED} ở giao dịch riêng giúp giữ sổ cái sạch mà vẫn đầy đủ dấu vết kiểm toán; và (3) kiểm thử thực tế trên phiên bản MySQL đích (\texttt{9.7.0}) giúp phát hiện sớm các khác biệt hành vi như cờ \texttt{-{}-commands} hay ngữ nghĩa thu hồi quyền trên role rỗng.
+
+\subsection{Hướng phát triển tiếp theo (triển vọng tương lai)}
+\emph{Lưu ý: các hạng mục dưới đây chỉ là định hướng mở rộng trong tương lai, không phải kết quả đã cài đặt hay kiểm chứng trong phạm vi đồ án hiện tại} (Bảng~\ref{tab:future-work}).
+
+\begin{table}[htbp]
+\centering
+\caption{Định hướng phát triển tiếp theo cho hệ thống \texttt{bank\_db} (triển vọng tương lai, chưa triển khai).}
+\label{tab:future-work}
+\begin{tabular}{@{}P{0.26\textwidth}P{0.34\textwidth}P{0.32\textwidth}@{}}
+\toprule
+\textbf{Hướng phát triển} & \textbf{Vấn đề giải quyết} & \textbf{Giá trị kỳ vọng} \\
+\midrule
+Tích hợp tầng API xác thực & Loại bỏ phụ thuộc tin cậy hoàn toàn vào tham số \texttt{p\_actor\_id} truyền từ ngoài. & Bảo đảm xác thực phiên/JWT đầu-cuối trước khi gọi tài khoản dịch vụ \texttt{app\_*}. \\
+Đánh giá tải lớn \& tối ưu chỉ mục & Đo thông lượng và kế hoạch thực thi (\texttt{EXPLAIN ANALYZE}) của 3 chỉ mục \texttt{NFR4} ở quy mô lớn. & Xác minh độ trễ sao kê và tra cứu trên hàng triệu giao dịch. \\
+Phân vùng bảng theo thời gian & Giảm kích thước quét khi \texttt{BALANCE\_HISTORY} và \texttt{TRANSFER} tăng dài hạn. & Hỗ trợ lưu trữ dài hạn và sao lưu theo từng phân vùng thời gian. \\
+Cấp phát số tài khoản tuần tự & Khắc phục nguy cơ trùng \texttt{MAX + 1} khi nhiều yêu cầu \texttt{sp\_open\_account} chạy đồng thời. & Tăng độ tin cậy mở tài khoản song song ở mật độ cao. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\appendix
+\section{Phụ lục: Danh sách thủ tục lưu trữ}
+
+Bảng~\ref{tab:appendix-procedures} liệt kê toàn bộ 9 thủ tục lưu trữ của hệ thống cùng tệp nguồn và phân quyền tương ứng.
+
+\begin{longtable}{@{}P{0.25\textwidth}P{0.23\textwidth}P{0.24\textwidth}P{0.20\textwidth}@{}}
+\caption{Danh sách 9 thủ tục lưu trữ trong cơ sở dữ liệu \texttt{bank\_db}.}
+\label{tab:appendix-procedures}\\
+\toprule
+\textbf{Thủ tục} & \textbf{Tệp nguồn} & \textbf{Quyền RBAC} & \textbf{MySQL Role} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Thủ tục} & \textbf{Tệp nguồn} & \textbf{Quyền RBAC} & \textbf{MySQL Role} \\
+\midrule
+\endhead
+\texttt{sp\_register\_user} & \texttt{03\_procedures\_}\newline\texttt{admin.sql} & \texttt{USER.MANAGE} & \texttt{role\_admin} \\
+\texttt{sp\_open\_account} & \texttt{03\_procedures\_}\newline\texttt{admin.sql} & \texttt{ACCOUNT.OPEN} & \texttt{role\_teller},\newline\texttt{role\_admin} \\
+\texttt{sp\_set\_account\_status} & \texttt{03\_procedures\_}\newline\texttt{admin.sql} & \texttt{ACCOUNT.FREEZE} /\newline\texttt{ACCOUNT.CLOSE} & \texttt{role\_admin} \\
+\texttt{sp\_assign\_role} & \texttt{03\_procedures\_}\newline\texttt{admin.sql} & \texttt{ROLE.ASSIGN} & \texttt{role\_admin} \\
+\texttt{sp\_deposit} & \texttt{03\_procedures\_}\newline\texttt{money.sql} & \texttt{DEPOSIT.CREATE} & \texttt{role\_teller} \\
+\texttt{sp\_withdraw} & \texttt{03\_procedures\_}\newline\texttt{money.sql} & \texttt{WITHDRAW.CREATE} & \texttt{role\_teller} \\
+\texttt{sp\_transfer} & \texttt{03\_procedures\_}\newline\texttt{transfer.sql} & \texttt{TRANSFER.CREATE} +\newline sở hữu nguồn & \texttt{role\_customer} \\
+\texttt{sp\_account\_statement} & \texttt{04\_reports.sql} & \texttt{HISTORY.READ\_ALL} /\newline\texttt{HISTORY.READ\_OWN} & \texttt{role\_customer},\newline\texttt{role\_teller},\newline\texttt{role\_auditor} \\
+\texttt{sp\_search\_transfers} & \texttt{04\_reports.sql} & \texttt{TRANSFER.READ\_ALL} /\newline\texttt{TRANSFER.READ\_OWN} & \texttt{role\_customer},\newline\texttt{role\_teller},\newline\texttt{role\_auditor} \\
+\bottomrule
+\end{longtable}
+
+\end{document}
