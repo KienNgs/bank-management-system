@@ -224,7 +224,7 @@ File `demo/demo.sql` tổng hợp kịch bản trình diễn bảo vệ dự án
 ### Cách chạy
 Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó đăng nhập bằng tài khoản `root` với cờ `--force --table` và chạy từng đoạn trong MySQL Workbench hoặc `mysql` client (hoặc `source demo/demo.sql`). Để chạy lại từ đầu, nạp lại từ `sql/01_schema.sql`.
 
-### Tóm tắt 11 bước
+### Tóm tắt các bước
 1. Giới thiệu mô hình 9 bảng, số dòng dữ liệu mẫu, danh sách tài khoản và vai trò người dùng.
 2. Chứng minh các ràng buộc tự bảo vệ của lược đồ (`BR1`, `BR2`, `BR3`, `BR8`, `BR10`, `BR11`).
 3. Chuyển tiền nguyên tử thành công qua `sp_transfer` và đối chiếu 2 dòng `BALANCE_HISTORY`.
