@@ -189,7 +189,7 @@ BEGIN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'STATE: account already has this status';
         END IF;
 
-        -- Không tự kiểm tra số dư khi đóng: để trigger BR12 (trg_account_before_update_close) tự chặn
+        -- Không tự kiểm tra số dư khi đóng: để trigger BR11 (trg_account_before_update_close) tự chặn
         UPDATE ACCOUNT
         SET status = p_new_status
         WHERE account_number = p_account_number;

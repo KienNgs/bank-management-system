@@ -96,7 +96,7 @@ Kết quả đúng khi kiểm tra:
 | `trg_bh_no_delete` | BR7 | `BALANCE_HISTORY` |
 | `trg_transfer_no_update_success` | BR9 | `TRANSFER` |
 | `trg_transfer_no_delete_success` | BR9 | `TRANSFER` |
-| `trg_account_before_update_close` | BR12 | `ACCOUNT` |
+| `trg_account_before_update_close` | BR11 | `ACCOUNT` |
 
 > **Ghi chú**: Dòng `TRANSFER` ở trạng thái `FAILED` không bị trigger BR4/BR5 chặn vì chỉ dùng để ghi lại một lần thử giao dịch bị từ chối, không phát sinh dịch chuyển tiền.
 
@@ -114,7 +114,7 @@ Trong dấu nhắc `mysql>`, chạy:
 source test/checks_2.sql
 ```
 Kết quả đúng khi kiểm tra:
-- Các lệnh sai đều bị từ chối với thông báo bắt đầu bằng mã quy tắc (`BR4`, `BR5`, `BR7`, `BR9`, `BR12`).
+- Các lệnh sai đều bị từ chối với thông báo bắt đầu bằng mã quy tắc (`BR4`, `BR5`, `BR7`, `BR9`, `BR11`).
 - Các lệnh hợp lệ và các lệnh gọi hàm kiểm tra đều thành công đúng giá trị kỳ vọng.
 - Có 7 trigger và 2 hàm trong `bank_db`.
 - Dữ liệu trở về nguyên trạng sau `ROLLBACK`.
@@ -136,7 +136,7 @@ Các thủ tục kiểm tra quyền bằng `fn_has_permission` trước khi ghi 
 
 ### Quy ước thông báo lỗi
 - Nhãn `AUTH:`, `INPUT:`, `STATE:`: lỗi nghiệp vụ kiểm tra quyền, dữ liệu đầu vào hoặc trạng thái bên trong thủ tục.
-- Nhãn `BRx:`: lỗi quy tắc nghiệp vụ do trigger chặn (ví dụ `BR4`, `BR12`).
+- Nhãn `BRx:`: lỗi quy tắc nghiệp vụ do trigger chặn (ví dụ `BR4`, `BR11`).
 - Lỗi ràng buộc `UNIQUE` / `CHECK`: do MySQL tự báo (ví dụ trùng mã khóa `1062` cho `BR6`, `BR10`).
 
 ### Chạy

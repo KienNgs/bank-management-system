@@ -12,7 +12,7 @@
 --
 -- Lưu ý:
 --   - Chỉ chạy 1 lần trên CSDL bank_db vừa cài mới từ sql/install.sql.
---   - Mọi biến động số dư đều tuân thủ BR1–BR12 và khớp đối soát BR8 (0 sai lệch).
+--   - Mọi biến động số dư đều tuân thủ BR1–BR11 và khớp đối soát BR8 (0 sai lệch).
 -- ============================================================================
 
 USE bank_db;
@@ -334,6 +334,8 @@ INSERT INTO TRANSFER (from_account, to_account, amount, status, description, ide
 VALUES (@acc15, '1000000006', 50000, 'FAILED', 'Tu choi: khac tien te & FROZEN', 'ana-tx-030', '2026-12-13 15:20:00');
 INSERT INTO TRANSFER (from_account, to_account, amount, status, description, idempotency_key, created_at)
 VALUES ('1000000001', @acc14, 100000, 'FAILED', 'Tu choi: khac loai tien VND-USD', 'ana-tx-031', '2026-12-14 09:40:00');
+INSERT INTO TRANSFER (from_account, to_account, amount, status, description, idempotency_key, created_at)
+VALUES ('1000000001', @acc14, 100000, 'FAILED', 'Thu lai: khac loai tien VND-USD', 'ana-tx-032', '2026-12-14 09:52:00');
 
 -- Chạy bổ sung một số giao dịch trực tiếp qua Stored Procedure (thời gian hiện tại)
 CALL sp_deposit(4, @acc15, 3000000, @out_eno, @out_bal);
@@ -348,7 +350,7 @@ CALL sp_transfer(@u8, @acc9, @acc11, 1500000, 'Thanh toan dich vu thang 12', 'an
 CALL sp_set_account_status(6, @acc18, 'FROZEN');
 CALL sp_set_account_status(6, @acc23, 'FROZEN');
 
--- Đóng 2 tài khoản có số dư = 0 (đúng quy tắc BR12)
+-- Đóng 2 tài khoản có số dư = 0 (đúng quy tắc BR11)
 CALL sp_set_account_status(6, @acc20, 'CLOSED');
 CALL sp_set_account_status(6, @acc21, 'CLOSED');
 

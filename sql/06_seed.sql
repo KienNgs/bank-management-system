@@ -66,7 +66,7 @@ INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balan
     ('1000000001', 1, 'VND', 'CHECKING', 50000000, 'ACTIVE'),
     ('1000000002', 1, 'USD', 'SAVINGS',    200000, 'ACTIVE'), -- 2.000 USD
     ('1000000003', 2, 'VND', 'CHECKING', 20000000, 'ACTIVE'),
-    ('1000000004', 2, 'USD', 'CHECKING',        0, 'ACTIVE'), -- số dư 0, để demo BR12 (đóng tài khoản)
+    ('1000000004', 2, 'USD', 'CHECKING',        0, 'ACTIVE'), -- số dư 0, để demo BR11 (đóng tài khoản)
     ('1000000005', 3, 'VND', 'SAVINGS',   5000000, 'ACTIVE'),
     ('1000000006', 3, 'USD', 'CHECKING',    50000, 'FROZEN'); -- để demo từ chối giao dịch (BR4)
 

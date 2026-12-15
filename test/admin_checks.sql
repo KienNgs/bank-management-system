@@ -99,7 +99,7 @@ CALL sp_set_account_status(6, @acc1, 'ACTIVE');
 SELECT account_number, status FROM ACCOUNT WHERE account_number = @acc1;
 
 -- 17. sp_set_account_status: ADMIN (user 6) đóng tài khoản '1000000001' còn số dư 50.000.000
--- KẾT QUẢ MONG ĐỢI: bị từ chối với thông báo 'BR12: account balance must be 0 to close' (do trigger chặn); status vẫn ACTIVE
+-- KẾT QUẢ MONG ĐỢI: bị từ chối với thông báo 'BR11: account balance must be 0 to close' (do trigger chặn); status vẫn ACTIVE
 CALL sp_set_account_status(6, '1000000001', 'CLOSED');
 SELECT account_number, balance, status FROM ACCOUNT WHERE account_number = '1000000001';
 

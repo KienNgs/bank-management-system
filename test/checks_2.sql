@@ -139,19 +139,19 @@ WHERE account_number = '1000000001' AND entry_no = 1;
 DELETE FROM BALANCE_HISTORY
 WHERE account_number = '1000000001' AND entry_no = 1;
 
--- 13. BR12 (trg_account_before_update_close): Đóng tài khoản '1000000001' còn số dư 50.000.000
--- KẾT QUẢ MONG ĐỢI: bị từ chối với thông báo BR12 ('BR12: account balance must be 0 to close')
+-- 13. BR11 (trg_account_before_update_close): Đóng tài khoản '1000000001' còn số dư 50.000.000
+-- KẾT QUẢ MONG ĐỢI: bị từ chối với thông báo BR11 ('BR11: account balance must be 0 to close')
 UPDATE ACCOUNT
 SET status = 'CLOSED'
 WHERE account_number = '1000000001';
 
--- 14. BR12 (trg_account_before_update_close): Đóng tài khoản '1000000004' có số dư 0
+-- 14. BR11 (trg_account_before_update_close): Đóng tài khoản '1000000004' có số dư 0
 -- KẾT QUẢ MONG ĐỢI: thành công
 UPDATE ACCOUNT
 SET status = 'CLOSED'
 WHERE account_number = '1000000004';
 
--- 15. BR12: Đóng băng tài khoản '1000000003' còn số dư (chỉ CLOSED mới yêu cầu số dư = 0)
+-- 15. BR11: Đóng băng tài khoản '1000000003' còn số dư (chỉ CLOSED mới yêu cầu số dư = 0)
 -- KẾT QUẢ MONG ĐỢI: thành công
 UPDATE ACCOUNT
 SET status = 'FROZEN'

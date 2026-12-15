@@ -63,8 +63,8 @@ Lưu tài khoản ngân hàng của người dùng, loại tiền tệ, số dư
 | Cột | Kiểu | Khóa | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- | :--- |
 | `account_number` | `VARCHAR(20)` | `PK` | `NOT NULL` | Số tài khoản ngân hàng |
-| `user_id` | `INT` | `FK`, `UQ` | `NOT NULL` | Chủ sở hữu tài khoản, tham chiếu `APP_USER(user_id)` |
-| `currency_code` | `CHAR(3)` | `FK`, `UQ` | `NOT NULL` | Mã tiền tệ tài khoản, tham chiếu `CURRENCY(currency_code)` |
+| `user_id` | `INT` | `FK` | `NOT NULL` | Chủ sở hữu tài khoản, tham chiếu `APP_USER(user_id)` |
+| `currency_code` | `CHAR(3)` | `FK` | `NOT NULL` | Mã tiền tệ tài khoản, tham chiếu `CURRENCY(currency_code)` |
 | `account_type` | `VARCHAR(10)` | | `NOT NULL`, `CHECK` | Loại tài khoản (`CHECKING`, `SAVINGS`) |
 | `balance` | `BIGINT` | | `NOT NULL`, `DEFAULT 0`, `CHECK` | Số dư hiện tại theo đơn vị nhỏ nhất (`>= 0`) |
 | `status` | `VARCHAR(10)` | | `NOT NULL`, `DEFAULT 'ACTIVE'`, `CHECK` | Trạng thái (`ACTIVE`, `FROZEN`, `CLOSED`) |

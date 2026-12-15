@@ -31,14 +31,19 @@ SELECT
     a.currency_code,
     bh.entry_type,
     COUNT(*) AS so_but_toan,
-    SUM(bh.change_amount) AS tong_bien_dong_co_dau,
-    SUM(ABS(bh.change_amount)) AS tong_gia_tri_tuyet_doi
+    SUM(
+        CASE
+            WHEN bh.entry_type IN ('CREDIT', 'DEPOSIT') THEN bh.change_amount
+            ELSE -bh.change_amount
+        END
+    ) AS tong_bien_dong_co_dau,
+    SUM(bh.change_amount) AS tong_gia_tri_tuyet_doi
 FROM BALANCE_HISTORY bh
 JOIN ACCOUNT a ON a.account_number = bh.account_number
 GROUP BY a.currency_code, bh.entry_type
 ORDER BY a.currency_code, bh.entry_type;
 
--- Câu 23: Lịch sử giao dịch nạp tiền (DEPOSIT) và rút tiền (WITHDRAWAL) tại quầy
+-- Câu 23: Lịch sử giao dịch nạp tiền (DEPOSIT) và rút tiền (WITHDRAW) tại quầy
 -- Tác dụng thực tế: Kiểm soát viên cuối ngày đối chiếu toàn bộ chứng từ nộp/rút tiền mặt tại quầy với số liệu đã ghi vào sổ cái hệ thống.
 SELECT
     bh.changed_at,
@@ -53,7 +58,7 @@ SELECT
 FROM BALANCE_HISTORY bh
 JOIN ACCOUNT a ON a.account_number = bh.account_number
 JOIN APP_USER u ON u.user_id = a.user_id
-WHERE bh.entry_type IN ('DEPOSIT', 'WITHDRAWAL')
+WHERE bh.entry_type IN ('DEPOSIT', 'WITHDRAW')
 ORDER BY bh.changed_at DESC, bh.account_number, bh.entry_no DESC;
 
 -- Câu 24: Xếp hạng các tài khoản có tần suất biến động số dư cao nhất
@@ -74,14 +79,19 @@ ORDER BY tong_so_but_toan DESC, bh.account_number
 LIMIT 10;
 
 -- Câu 25: Tính lại số dư lũy kế từng bước bằng Window Function để kiểm chứng sao kê
--- Tác dụng thực tế: Chứng minh tính chính xác toán học của sổ cái bất biến (Append-only Ledger): tổng lũy kế change_amount từ bút toán đầu luôn khớp với balance_after.
+-- Tác dụng thực tế: Chứng minh tính chính xác toán học của sổ cái bất biến (Append-only Ledger): tổng lũy kế theo chiều tăng/giảm từ bút toán đầu luôn khớp với balance_after.
 SELECT
     bh.account_number,
     bh.entry_no,
     bh.entry_type,
     bh.change_amount,
     bh.balance_after AS so_du_ghi_nhan,
-    SUM(bh.change_amount) OVER (
+    SUM(
+        CASE
+            WHEN bh.entry_type IN ('CREDIT', 'DEPOSIT') THEN bh.change_amount
+            ELSE -bh.change_amount
+        END
+    ) OVER (
         PARTITION BY bh.account_number
         ORDER BY bh.entry_no
         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
@@ -96,11 +106,17 @@ SELECT
     DATE_FORMAT(bh.changed_at, '%Y-%m') AS thang,
     a.currency_code,
     SUM(CASE WHEN bh.entry_type = 'DEPOSIT' THEN bh.change_amount ELSE 0 END) AS tong_nap_tai_quay,
-    SUM(CASE WHEN bh.entry_type = 'WITHDRAWAL' THEN ABS(bh.change_amount) ELSE 0 END) AS tong_rut_tai_quay,
-    SUM(CASE WHEN bh.entry_type IN ('DEPOSIT', 'WITHDRAWAL') THEN bh.change_amount ELSE 0 END) AS nap_rut_rong
+    SUM(CASE WHEN bh.entry_type = 'WITHDRAW' THEN bh.change_amount ELSE 0 END) AS tong_rut_tai_quay,
+    SUM(
+        CASE
+            WHEN bh.entry_type = 'DEPOSIT' THEN bh.change_amount
+            WHEN bh.entry_type = 'WITHDRAW' THEN -bh.change_amount
+            ELSE 0
+        END
+    ) AS nap_rut_rong
 FROM BALANCE_HISTORY bh
 JOIN ACCOUNT a ON a.account_number = bh.account_number
-WHERE bh.entry_type IN ('DEPOSIT', 'WITHDRAWAL')
+WHERE bh.entry_type IN ('DEPOSIT', 'WITHDRAW')
 GROUP BY DATE_FORMAT(bh.changed_at, '%Y-%m'), a.currency_code
 ORDER BY thang, a.currency_code;
 
@@ -117,7 +133,7 @@ FROM ACCOUNT a
 JOIN APP_USER u ON u.user_id = a.user_id
 JOIN BALANCE_HISTORY bh ON bh.account_number = a.account_number
 GROUP BY a.account_number, u.full_name, a.account_type, a.currency_code, a.balance
-HAVING SUM(CASE WHEN bh.change_amount < 0 THEN 1 ELSE 0 END) = 0
+HAVING SUM(CASE WHEN bh.entry_type IN ('DEBIT', 'WITHDRAW') THEN 1 ELSE 0 END) = 0
 ORDER BY a.currency_code, a.balance DESC;
 
 -- Câu 28: Tìm biến động tăng lớn nhất và giảm lớn nhất của mỗi tài khoản
@@ -126,8 +142,8 @@ SELECT
     bh.account_number,
     u.full_name,
     a.currency_code,
-    MAX(CASE WHEN bh.change_amount > 0 THEN bh.change_amount ELSE 0 END) AS bien_dong_tang_lon_nhat,
-    MIN(CASE WHEN bh.change_amount < 0 THEN bh.change_amount ELSE 0 END) AS bien_dong_giam_lon_nhat
+    MAX(CASE WHEN bh.entry_type IN ('CREDIT', 'DEPOSIT') THEN bh.change_amount ELSE 0 END) AS bien_dong_tang_lon_nhat,
+    MAX(CASE WHEN bh.entry_type IN ('DEBIT', 'WITHDRAW') THEN bh.change_amount ELSE 0 END) AS bien_dong_giam_lon_nhat
 FROM BALANCE_HISTORY bh
 JOIN ACCOUNT a ON a.account_number = bh.account_number
 JOIN APP_USER u ON u.user_id = a.user_id

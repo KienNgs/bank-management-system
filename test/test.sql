@@ -123,13 +123,13 @@ DELETE FROM BALANCE_HISTORY WHERE account_number = '1000000001' AND entry_no = 1
 UPDATE TRANSFER SET amount = 1 WHERE idempotency_key = 'demo-1';
 DELETE FROM TRANSFER WHERE idempotency_key = 'demo-1';
 
--- === BƯỚC 7: Nạp, rút (TELLER) và quy tắc đóng tài khoản (BR12) ===
+-- === BƯỚC 7: Nạp, rút (TELLER) và quy tắc đóng tài khoản (BR11) ===
 -- NÓI: Giao dịch viên (TELLER) nạp/rút tạo lịch sử đồng bộ với số dư; đóng tài khoản bắt buộc số dư phải bằng 0.
 -- KẾT QUẢ MONG ĐỢI:
 --   sp_deposit(4, ...) thành công -> '1000000001' lên 49.500.000;
 --   sp_withdraw(4, ...) thành công -> '1000000001' còn 49.300.000;
 --   actor 1 gọi sp_deposit bị từ chối ('AUTH: permission denied');
---   đóng '1000000001' (còn số dư) bị từ chối ('BR12: account balance must be 0 to close');
+--   đóng '1000000001' (còn số dư) bị từ chối ('BR11: account balance must be 0 to close');
 --   đóng '1000000004' (số dư 0) thành công -> status = 'CLOSED'.
 CALL sp_deposit(4, '1000000001', 500000, @e, @b);
 SELECT @e AS deposit_entry, @b AS balance_after_deposit;

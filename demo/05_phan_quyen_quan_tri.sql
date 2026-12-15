@@ -48,7 +48,7 @@ JOIN ROLE_PERMISSION rp ON rp.role_id = r.role_id
 JOIN PERMISSION p ON p.permission_id = rp.permission_id
 ORDER BY r.role_id, p.resource, p.action;
 
--- Câu 44: Liệt kê những người dùng có quyền thực hiện chuyển tiền ('TRANSFER', 'EXECUTE')
+-- Câu 44: Liệt kê những người dùng có quyền thực hiện chuyển tiền ('TRANSFER', 'CREATE')
 -- Tác dụng thực tế: Mô phỏng cách ứng dụng hoặc thủ tục kiểm tra quyền thực tế đi xuyên qua 5 bảng (APP_USER -> USER_ROLE -> ROLE_PERMISSION -> PERMISSION).
 SELECT DISTINCT
     u.user_id,
@@ -61,7 +61,7 @@ JOIN USER_ROLE ur ON ur.user_id = u.user_id
 JOIN ROLE_PERMISSION rp ON rp.role_id = ur.role_id
 JOIN PERMISSION p ON p.permission_id = rp.permission_id
 WHERE p.resource = 'TRANSFER'
-  AND p.action = 'EXECUTE'
+  AND p.action = 'CREATE'
 ORDER BY u.user_id;
 
 -- Câu 45: Tìm người dùng chưa được gán bất kỳ vai trò nào

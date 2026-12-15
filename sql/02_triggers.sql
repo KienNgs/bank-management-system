@@ -8,7 +8,7 @@
 --   trg_bh_no_delete                 -> BR7       -> BALANCE_HISTORY
 --   trg_transfer_no_update_success   -> BR9       -> TRANSFER
 --   trg_transfer_no_delete_success   -> BR9       -> TRANSFER
---   trg_account_before_update_close  -> BR12      -> ACCOUNT
+--   trg_account_before_update_close  -> BR11      -> ACCOUNT
 
 USE bank_db;
 
@@ -117,7 +117,7 @@ BEGIN
     END IF;
 END$$
 
--- BR12: Chỉ được đóng tài khoản (CLOSED) khi số dư bằng 0
+-- BR11: Chỉ được đóng tài khoản (CLOSED) khi số dư bằng 0
 DROP TRIGGER IF EXISTS trg_account_before_update_close$$
 CREATE TRIGGER trg_account_before_update_close
 BEFORE UPDATE ON ACCOUNT
@@ -125,7 +125,7 @@ FOR EACH ROW
 BEGIN
     IF NEW.status = 'CLOSED' AND OLD.status <> 'CLOSED' AND NEW.balance <> 0 THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'BR12: account balance must be 0 to close';
+            SET MESSAGE_TEXT = 'BR11: account balance must be 0 to close';
     END IF;
 END$$
 

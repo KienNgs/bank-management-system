@@ -14,7 +14,7 @@ USE bank_db;
 SELECT *
 FROM v_balance_mismatch;
 
--- Câu 32: Kiểm tra công thức kế toán trên từng dòng sổ cái (balance_before + change_amount = balance_after)
+-- Câu 32: Kiểm tra công thức kế toán trên từng dòng sổ cái (tăng với CREDIT/DEPOSIT, giảm với DEBIT/WITHDRAW)
 -- Tác dụng thực tế: Phát hiện ngay nếu có dữ liệu nào bị chèn hoặc sửa trái phép phá vỡ quy tắc cộng trừ số dư (hệ thống chuẩn phải trả về 0 dòng).
 SELECT
     bh.account_number,
@@ -23,9 +23,17 @@ SELECT
     bh.balance_before,
     bh.change_amount,
     bh.balance_after,
-    (bh.balance_before + bh.change_amount) AS gia_tri_dung
+    CASE
+        WHEN bh.entry_type IN ('CREDIT', 'DEPOSIT') THEN bh.balance_before + bh.change_amount
+        ELSE bh.balance_before - bh.change_amount
+    END AS gia_tri_dung
 FROM BALANCE_HISTORY bh
-WHERE bh.balance_before + bh.change_amount <> bh.balance_after;
+WHERE (
+    CASE
+        WHEN bh.entry_type IN ('CREDIT', 'DEPOSIT') THEN bh.balance_before + bh.change_amount
+        ELSE bh.balance_before - bh.change_amount
+    END
+) <> bh.balance_after;
 
 -- Câu 33: Kiểm tra tính liên tục chuỗi số dư giữa hai bút toán kế tiếp nhau
 -- Tác dụng thực tế: Đảm bảo balance_before của bút toán sau luôn bằng đúng balance_after của bút toán liền trước (hệ thống chuẩn phải trả về 0 dòng).
@@ -63,24 +71,36 @@ HAVING MIN(bh.entry_no) <> 1
     OR MAX(bh.entry_no) <> COUNT(*);
 
 -- Câu 35: Đối soát ghi sổ kép cho mọi giao dịch TRANSFER thành công (Double-entry check)
--- Tác dụng thực tế: Kiểm toán viên xác minh mỗi lệnh chuyển tiền SUCCESS luôn sinh ra đúng 2 bút toán (1 trừ tiền, 1 cộng tiền) có tổng đại số bằng 0; bất kỳ sai lệch nào đều hiện ở đây.
+-- Tác dụng thực tế: Kiểm toán viên xác minh mỗi lệnh chuyển tiền SUCCESS luôn sinh ra đúng 2 bút toán (1 DEBIT trừ tiền, 1 CREDIT cộng tiền) có tổng đại số bằng 0; bất kỳ sai lệch nào đều hiện ở đây.
 SELECT
     t.transfer_id,
     t.from_account,
     t.to_account,
     t.amount,
     COUNT(bh.entry_no) AS so_but_toan_lien_quan,
-    SUM(CASE WHEN bh.entry_type = 'TRANSFER_OUT' THEN 1 ELSE 0 END) AS so_but_toan_chi,
-    SUM(CASE WHEN bh.entry_type = 'TRANSFER_IN' THEN 1 ELSE 0 END) AS so_but_toan_thu,
-    COALESCE(SUM(bh.change_amount), 0) AS tong_can_bang_so_cai
+    SUM(CASE WHEN bh.entry_type = 'DEBIT' THEN 1 ELSE 0 END) AS so_but_toan_chi,
+    SUM(CASE WHEN bh.entry_type = 'CREDIT' THEN 1 ELSE 0 END) AS so_but_toan_thu,
+    COALESCE(SUM(
+        CASE
+            WHEN bh.entry_type = 'CREDIT' THEN bh.change_amount
+            WHEN bh.entry_type = 'DEBIT' THEN -bh.change_amount
+            ELSE 0
+        END
+    ), 0) AS tong_can_bang_so_cai
 FROM TRANSFER t
 LEFT JOIN BALANCE_HISTORY bh ON bh.transfer_id = t.transfer_id
 WHERE t.status = 'SUCCESS'
 GROUP BY t.transfer_id, t.from_account, t.to_account, t.amount
 HAVING COUNT(bh.entry_no) <> 2
-    OR SUM(CASE WHEN bh.entry_type = 'TRANSFER_OUT' THEN 1 ELSE 0 END) <> 1
-    OR SUM(CASE WHEN bh.entry_type = 'TRANSFER_IN' THEN 1 ELSE 0 END) <> 1
-    OR COALESCE(SUM(bh.change_amount), 0) <> 0;
+    OR SUM(CASE WHEN bh.entry_type = 'DEBIT' THEN 1 ELSE 0 END) <> 1
+    OR SUM(CASE WHEN bh.entry_type = 'CREDIT' THEN 1 ELSE 0 END) <> 1
+    OR COALESCE(SUM(
+        CASE
+            WHEN bh.entry_type = 'CREDIT' THEN bh.change_amount
+            WHEN bh.entry_type = 'DEBIT' THEN -bh.change_amount
+            ELSE 0
+        END
+    ), 0) <> 0;
 
 -- Câu 36: Kiểm tra giao dịch FAILED có bị ghi nhầm vào sổ cái BALANCE_HISTORY hay không
 -- Tác dụng thực tế: Đảm bảo quy tắc BR4/BR5 — giao dịch thất bại chỉ lưu dấu vết ở bảng TRANSFER làm bằng chứng, tuyệt đối không làm biến động sổ cái (phải trả về 0 dòng).

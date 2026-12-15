@@ -5,7 +5,7 @@
 USE bank_db;
 
 -- ============================================================================
--- PHẦN A: 12 LỆNH SAI PHẢI BỊ TỪ CHỐI (bọc trong TRANSACTION + ROLLBACK)
+-- PHẦN A: 11 LỆNH SAI PHẢI BỊ TỪ CHỐI (bọc trong TRANSACTION + ROLLBACK)
 -- ============================================================================
 START TRANSACTION;
 
@@ -49,22 +49,22 @@ VALUES ('Test Trung Phone', 'new.phone.test@example.com', '0901000001', '$2b$12$
 INSERT INTO BALANCE_HISTORY (account_number, entry_no, entry_type, change_amount, balance_before, balance_after, transfer_id)
 VALUES ('1000000001', 2, 'DEPOSIT', 100, 50000000, 50000000, NULL);
 
--- 9. Ràng buộc liên kết giao dịch: DEBIT nhưng transfer_id IS NULL (BR8 đúng)
+-- 8. Ràng buộc liên kết giao dịch: DEBIT nhưng transfer_id IS NULL (BR8 đúng)
 -- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_bh_transfer_link' violated; ERROR 3819)
 INSERT INTO BALANCE_HISTORY (account_number, entry_no, entry_type, change_amount, balance_before, balance_after, transfer_id)
 VALUES ('1000000001', 2, 'DEBIT', 100, 50000000, 49999900, NULL);
 
--- 10. Trạng thái tài khoản không hợp lệ (status = 'LOCKED', ngoài ACTIVE/FROZEN/CLOSED)
+-- 9. Trạng thái tài khoản không hợp lệ (status = 'LOCKED', ngoài ACTIVE/FROZEN/CLOSED)
 -- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_account_status' violated; ERROR 3819)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000003', 4, 'VND', 'CHECKING', 0, 'LOCKED');
 
--- 11. Khóa ngoại: user_id = 999 không tồn tại trong APP_USER
+-- 10. Khóa ngoại: user_id = 999 không tồn tại trong APP_USER
 -- KẾT QUẢ MONG ĐỢI: bị từ chối (Foreign key constraint 'fk_account_user' fails; ERROR 1452)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000004', 999, 'VND', 'CHECKING', 0, 'ACTIVE');
 
--- 12. Khóa ngoại: currency_code = 'EUR' không tồn tại trong CURRENCY
+-- 11. Khóa ngoại: currency_code = 'EUR' không tồn tại trong CURRENCY
 -- KẾT QUẢ MONG ĐỢI: bị từ chối (Foreign key constraint 'fk_account_currency' fails; ERROR 1452)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000005', 4, 'EUR', 'CHECKING', 0, 'ACTIVE');
