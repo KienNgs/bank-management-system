@@ -1,5 +1,5 @@
 -- CÁCH CHẠY:
---   mysql -u root -p --force --table < demo/checks_1.sql
+--   mysql -u root -p --force --table < test/checks_1.sql
 -- Lưu ý: Phải dùng tùy chọn --force để các lệnh cố tình vi phạm ở Phần A không làm dừng cả file.
 
 USE bank_db;

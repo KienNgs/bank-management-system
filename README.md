@@ -69,14 +69,14 @@ Bộ dữ liệu mẫu trong `sql/06_seed.sql` gồm 2 loại tiền (`VND`, `US
 ### Kiểm tra
 Trong dấu nhắc `mysql>`, chạy:
 ```sql
-source demo/checks_1.sql
+source test/checks_1.sql
 ```
 Kết quả đúng khi kiểm tra:
 - Có 9 bảng trong `bank_db`.
 - 12 lệnh sai ở Phần A đều bị từ chối.
 - Truy vấn đối soát số dư theo BR8 trả về rỗng.
 - Có 3 chỉ mục (`idx_bh_account_changed` trên lịch sử số dư theo thời gian, `idx_transfer_from_created` và `idx_transfer_to_created` trên giao dịch theo tài khoản nguồn và đích).
-- Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `demo/checks_1.sql`.
+- Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `test/checks_1.sql`.
 
 ## Hàm kiểm tra quyền và trigger
 
@@ -112,7 +112,7 @@ source sql/02_triggers.sql
 ### Kiểm tra
 Trong dấu nhắc `mysql>`, chạy:
 ```sql
-source demo/checks_2.sql
+source test/checks_2.sql
 ```
 Kết quả đúng khi kiểm tra:
 - Các lệnh sai đều bị từ chối với thông báo bắt đầu bằng mã quy tắc (`BR4`, `BR5`, `BR7`, `BR9`, `BR12`).
@@ -155,10 +155,10 @@ source sql/03_procedures_transfer.sql
 ### Kiểm tra
 Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy các kịch bản kiểm tra thủ tục:
 ```sql
-source demo/admin_checks.sql
-source demo/transfer_checks.sql
+source test/admin_checks.sql
+source test/transfer_checks.sql
 ```
-> **Lưu ý**: Các file kiểm tra thủ tục (`demo/admin_checks.sql`, `demo/transfer_checks.sql`) làm thay đổi dữ liệu thật vì thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
+> **Lưu ý**: Các file kiểm tra thủ tục (`test/admin_checks.sql`, `test/transfer_checks.sql`) làm thay đổi dữ liệu thật vì thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
 ## Báo cáo và tra cứu
 
@@ -180,9 +180,9 @@ source sql/04_reports.sql
 ### Kiểm tra
 Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy:
 ```sql
-source demo/report_checks.sql
+source test/report_checks.sql
 ```
-> **Lưu ý**: `demo/report_checks.sql` có gọi thủ tục giao dịch để dựng dữ liệu kiểm tra nên khi chạy lại phải nạp lại từ `sql/01_schema.sql`.
+> **Lưu ý**: `test/report_checks.sql` có gọi thủ tục giao dịch để dựng dữ liệu kiểm tra nên khi chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
 ## Phân quyền cơ sở dữ liệu
 
@@ -205,7 +205,7 @@ source sql/05_security.sql
 ```
 
 ### Kiểm tra
-Nạp mới từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó chạy từng phần của `demo/security_checks.sql` bằng tài khoản tương ứng:
+Nạp mới từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó chạy từng phần của `test/security_checks.sql` bằng tài khoản tương ứng:
 ```bash
 mysql -u root -p --force --table             # Phần A: SHOW GRANTS
 mysql -u app_customer -p --force --table     # Phần B
@@ -217,38 +217,18 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 
 > **Giới hạn đã biết**: `p_actor_id` do tầng ứng dụng đã xác thực người dùng cuối truyền vào; tầng cơ sở dữ liệu không xác thực người dùng cuối (đăng nhập, phiên nằm ngoài phạm vi). Trong triển khai thật, mỗi tài khoản MySQL ở trên là tài khoản dịch vụ của backend, không phải của từng khách hàng.
 
-## DEMO
-
-File `demo/demo.sql` tổng hợp kịch bản trình diễn bảo vệ dự án gồm các bước.
-
-### Cách chạy
-Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó đăng nhập bằng tài khoản `root` với cờ `--force --table` và chạy từng đoạn trong MySQL Workbench hoặc `mysql` client (hoặc `source demo/demo.sql`). Để chạy lại từ đầu, nạp lại từ `sql/01_schema.sql`.
-
-### Tóm tắt các bước
-1. Giới thiệu mô hình 9 bảng, số dòng dữ liệu mẫu, danh sách tài khoản và vai trò người dùng.
-2. Chứng minh các ràng buộc tự bảo vệ của lược đồ (`BR1`, `BR2`, `BR3`, `BR8`, `BR10`, `BR11`).
-3. Chuyển tiền nguyên tử thành công qua `sp_transfer` và đối chiếu 2 dòng `BALANCE_HISTORY`.
-4. Chứng minh chống gửi lặp (`BR6`) với cùng `idempotency_key` không trừ tiền lần thứ hai.
-5. Từ chối giao dịch vi phạm (vượt số dư, tài khoản `FROZEN`, khác loại tiền) và ghi lại dòng `FAILED`.
-6. Chứng minh lịch sử số dư (`BR7`) và giao dịch `SUCCESS` (`BR9`) bất biến trước `UPDATE`/`DELETE`.
-7. Nạp, rút tiền bởi `TELLER` và kiểm tra quy tắc đóng tài khoản số dư bằng `0` (`BR12`).
-8. Kiểm tra phân quyền nghiệp vụ RBAC (`AUTH: permission denied`).
-9. Xuất sao kê (`sp_account_statement`), lọc giao dịch (`sp_search_transfers`), kiểm tra `v_balance_mismatch` và tổng số dư hệ thống.
-10. Đối soát cuối cùng theo `BR8` trên toàn bộ tài khoản.
-11. Hướng dẫn trình diễn khóa đồng thời và chống bế tắc (`NFR2`) trên hai cửa sổ kết nối song song.
-
 ## Cấu trúc thư mục
 ```text
 .
 ├── README.md
 ├── demo/
-│   ├── admin_checks.sql
-│   ├── checks_1.sql
-│   ├── checks_2.sql
+│   ├── 01_khach_hang_tai_khoan.sql
+│   ├── 02_chuyen_tien_dong_tien.sql
+│   ├── 03_so_cai_sao_ke.sql
+│   ├── 04_kiem_toan_bat_thuong.sql
+│   ├── 05_phan_quyen_quan_tri.sql
 │   ├── demo.sql
-│   ├── report_checks.sql
-│   ├── security_checks.sql
-│   └── transfer_checks.sql
+│   └── seed_analytics.sql
 ├── docs/
 │   ├── HUS.png
 │   ├── data_dictionary.md
@@ -257,17 +237,24 @@ Nạp mới toàn bộ từ `sql/01_schema.sql` đến `sql/05_security.sql`, sa
 │   ├── report.pdf
 │   ├── report.tex
 │   └── traceability.md
-└── sql/
-    ├── 01_schema.sql
-    ├── 02_functions.sql
-    ├── 02_triggers.sql
-    ├── 03_procedures_admin.sql
-    ├── 03_procedures_money.sql
-    ├── 03_procedures_transfer.sql
-    ├── 04_reports.sql
-    ├── 05_security.sql
-    ├── 06_seed.sql
-    └── install.sql
+├── sql/
+│   ├── 01_schema.sql
+│   ├── 02_functions.sql
+│   ├── 02_triggers.sql
+│   ├── 03_procedures_admin.sql
+│   ├── 03_procedures_money.sql
+│   ├── 03_procedures_transfer.sql
+│   ├── 04_reports.sql
+│   ├── 05_security.sql
+│   ├── 06_seed.sql
+│   └── install.sql
+└── test/
+    ├── admin_checks.sql
+    ├── checks_1.sql
+    ├── checks_2.sql
+    ├── report_checks.sql
+    ├── security_checks.sql
+    └── transfer_checks.sql
 ```
 
 ## Tài liệu

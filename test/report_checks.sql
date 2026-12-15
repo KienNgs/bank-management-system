@@ -9,7 +9,7 @@
 --     source sql/03_procedures_money.sql
 --     source sql/03_procedures_transfer.sql
 --     source sql/04_reports.sql
---     source demo/report_checks.sql
+--     source test/report_checks.sql
 -- LƯU Ý: File này gọi các thủ tục giao dịch tự COMMIT bên trong nên KHÔNG bọc transaction ngoài.
 -- Nếu muốn chạy lại file này, phải nạp lại từ sql/01_schema.sql.
 
