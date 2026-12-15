@@ -227,7 +227,6 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 │   ├── 03_so_cai_sao_ke.sql
 │   ├── 04_kiem_toan_bat_thuong.sql
 │   ├── 05_phan_quyen_quan_tri.sql
-│   ├── demo.sql
 │   └── seed_analytics.sql
 ├── docs/
 │   ├── Requirement.pdf
