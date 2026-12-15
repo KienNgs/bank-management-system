@@ -125,7 +125,7 @@ Dự án xây dựng tầng cơ sở dữ liệu cho hệ thống quản lý tà
 
 \subsection{Kết quả kiểm chứng và tổng hợp}
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \textbf{Toàn vẹn nghiệp vụ:} Toàn bộ 12 quy tắc (\texttt{BR1}--\texttt{BR12}) được CSDL tự bảo vệ; kịch bản \texttt{sql/install.sql} và 7 file kiểm thử trong \texttt{demo/} chạy sạch lỗi trên MySQL 9.7.0.
+  \item \textbf{Toàn vẹn nghiệp vụ:} Toàn bộ 12 quy tắc (\texttt{BR1}--\texttt{BR12}) được CSDL tự bảo vệ; tệp \texttt{sql/install.sql} và 7 tệp kiểm thử trong \texttt{test/} chạy sạch lỗi trên MySQL 9.7.0.
   \item \textbf{Nhất quán \& kiểm toán:} View đối soát \texttt{v\_balance\_mismatch} luôn trả về rỗng; mọi biến động số dư và giao dịch \texttt{SUCCESS} đều bất biến trước \texttt{UPDATE}/\texttt{DELETE}.
   \item \textbf{An toàn truy cập:} 4 tài khoản dịch vụ \texttt{app\_*} bị từ chối mọi truy vấn trực tiếp vào bảng (\texttt{ERROR 1142}) và mọi thủ tục ngoài quyền (\texttt{ERROR 1370}).
 \end{itemize}
@@ -631,7 +631,7 @@ Quá trình triển khai và kiểm thử thực tế trên MySQL \texttt{9.7.0}
 \midrule
 Lệnh \texttt{source} báo lỗi \texttt{1064} khi chạy \texttt{< sql/install.sql} & Trình khách \texttt{mysql} phiên bản \texttt{9.7.0} tắt mặc định tùy chọn \texttt{-{}-commands} ở chế độ chạy lô (\emph{batch}). & Bổ sung cờ \texttt{-{}-commands} khi chạy chuyển hướng đầu vào và ghi chú rõ trong \texttt{sql/install.sql}, \texttt{README.md}. \\
 \texttt{REVOKE ALL ON bank\_db.*} báo lỗi \texttt{1141} trên role mới & MySQL không cho thu hồi quyền ở mức cơ sở dữ liệu khi role đó chưa từng được cấp quyền nào trước đó. & Không dùng \texttt{REVOKE} rỗng; chỉ cấp tường minh quyền \texttt{EXECUTE} (và \texttt{SELECT} view) trong \texttt{05\_security.sql}. \\
-Đếm \texttt{information\_schema.}\newline\texttt{tables} ra \texttt{10} sau khi nạp báo cáo & Truy vấn không lọc \texttt{table\_type} sẽ đếm cả view \texttt{v\_balance\_mismatch} cùng 9 bảng dữ liệu. & Bổ sung điều kiện \texttt{table\_type = 'BASE TABLE'} trong \texttt{demo/demo.sql} để trả về chính xác \texttt{9} bảng. \\
+Đếm \texttt{information\_schema.}\newline\texttt{tables} ra \texttt{10} sau khi nạp báo cáo & Truy vấn không lọc \texttt{table\_type} sẽ đếm cả view \texttt{v\_balance\_mismatch} cùng 9 bảng dữ liệu. & Bổ sung điều kiện \texttt{table\_type = 'BASE TABLE'} trong \texttt{test/test.sql} để trả về chính xác \texttt{9} bảng. \\
 Phân biệt chặn tầng MySQL và chặn tầng RBAC & Một tài khoản \texttt{app\_*} có thể thiếu quyền \texttt{EXECUTE} (\texttt{1370}) hoặc truyền \texttt{p\_actor\_id} sai vai trò (\texttt{AUTH:}). & Kiểm tra riêng tầng quyền MySQL tại \texttt{security\_checks.sql} và tầng RBAC qua \texttt{p\_actor\_id} tại các file kiểm tra thủ tục. \\
 \bottomrule
 \end{tabular}
