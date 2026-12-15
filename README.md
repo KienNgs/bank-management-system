@@ -230,7 +230,6 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 │   ├── demo.sql
 │   └── seed_analytics.sql
 ├── docs/
-│   ├── HUS.png
 │   ├── data_dictionary.md
 │   ├── erd.md
 │   ├── erd.png
