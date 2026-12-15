@@ -230,6 +230,7 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 │   ├── demo.sql
 │   └── seed_analytics.sql
 ├── docs/
+│   ├── Requirement.pdf
 │   ├── data_dictionary.md
 │   ├── erd.md
 │   ├── erd.png
@@ -257,6 +258,7 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
 ```
 
 ## Tài liệu
+- [Đặc tả yêu cầu dự án (PDF)](docs/Requirement.pdf)
 - [Báo cáo dự án cuối kỳ (PDF)](docs/report.pdf)
 - [Mã nguồn báo cáo LaTeX (TEX)](docs/report.tex)
 - [Sơ đồ thực thể – kết hợp (Mermaid)](docs/erd.md)
