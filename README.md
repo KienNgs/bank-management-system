@@ -253,6 +253,7 @@ Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1
     ├── checks_2.sql
     ├── report_checks.sql
     ├── security_checks.sql
+    ├── test.sql
     └── transfer_checks.sql
 ```
 

@@ -143,7 +143,7 @@ Hàm \& Trigger (\texttt{02\_functions.sql}, \texttt{02\_triggers.sql}) & 2 hàm
 Thủ tục nghiệp vụ (\texttt{03\_procedures\_*.sql}) & 7 thủ tục & Quản trị (4), nạp/rút (2) và chuyển tiền nguyên tử \texttt{sp\_transfer} (khóa tăng dần \texttt{FOR UPDATE}, idempotency, ghi vết \texttt{FAILED}, thử lại deadlock tối đa 3 lần). \\
 Báo cáo \& đối soát (\texttt{04\_reports.sql}) & 2 thủ tục, 1 view & Xuất sao kê, lọc giao dịch theo phạm vi quyền và đối soát \texttt{v\_balance\_mismatch} (kết quả rỗng khi khớp \texttt{BR8}). \\
 Phân quyền MySQL (\texttt{05\_security.sql}) & 4 role, 4 tài khoản demo & Chỉ cấp \texttt{EXECUTE} trên thủ tục (và \texttt{SELECT} view cho \texttt{role\_auditor}); chặn mọi thao tác trực tiếp lên bảng (\texttt{ERROR 1142}). \\
-Dữ liệu mẫu \& kiểm thử (\texttt{06\_seed.sql}, \texttt{test/}, \texttt{demo/}) & 2 bộ seed, 6 tệp test, 5 tệp truy vấn & Chạy kiểm chứng thực tế trên MySQL 9.7.0 (\texttt{sql/install.sql}, 6 tệp kiểm thử trong \texttt{test/} và bộ truy vấn phân tích trong \texttt{demo/}). \\
+Dữ liệu mẫu \& kiểm thử (\texttt{06\_seed.sql}, \texttt{test/}, \texttt{demo/}) & 2 bộ seed, 7 tệp test, 5 tệp truy vấn & Chạy kiểm chứng thực tế trên MySQL 9.7.0 (\texttt{sql/install.sql}, 7 tệp kiểm thử trong \texttt{test/} và bộ truy vấn phân tích trong \texttt{demo/}). \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -493,7 +493,7 @@ Toàn bộ mã nguồn SQL được viết theo chuẩn MySQL \texttt{8.0.16+} (
 \texttt{sql/03\_procedures\_*.sql} & 3 tệp & Nhóm 7 thủ tục nghiệp vụ: quản trị (\texttt{admin}), nạp/rút (\texttt{money}) và chuyển tiền nguyên tử (\texttt{transfer}). \\
 \texttt{sql/04\_reports.sql}, \texttt{sql/05\_security.sql} & 2 tệp & Tạo 2 thủ tục báo cáo, view \texttt{v\_balance\_mismatch}, 4 MySQL role và 4 tài khoản demo. \\
 \texttt{sql/install.sql} & 1 tệp & Tệp cài đặt tự động gọi 9 tệp trên theo đúng thứ tự phụ thuộc bằng lệnh \texttt{source}. \\
-\texttt{test/*.sql}, \texttt{demo/*.sql} & 12 tệp & Bộ 6 tệp kiểm thử đơn vị/tích hợp trong \texttt{test/} (\texttt{checks\_1}, \texttt{checks\_2}, \texttt{admin}, \texttt{transfer}, \texttt{report}, \texttt{security}); dữ liệu mở rộng \texttt{seed\_analytics.sql} và 5 tệp truy vấn phân tích trong \texttt{demo/}. \\
+\texttt{test/*.sql}, \texttt{demo/*.sql} & 13 tệp & Bộ 7 tệp kiểm thử trong \texttt{test/} (\texttt{checks\_1}, \texttt{checks\_2}, \texttt{admin}, \texttt{transfer}, \texttt{report}, \texttt{security}, \texttt{test.sql}); dữ liệu mở rộng \texttt{seed\_analytics.sql} và 5 tệp truy vấn phân tích trong \texttt{demo/}. \\
 \texttt{docs/*}, \texttt{README.md} & 9 tệp & Đặc tả yêu cầu (\texttt{Requirement.pdf}), sơ đồ (\texttt{erd.png}, \texttt{erd\_dọc.png}, \texttt{erd.md}), từ điển dữ liệu, bảng truy vết, báo cáo (\texttt{report.tex}, \texttt{report.pdf}) và \texttt{README.md}. \\
 \bottomrule
 \end{tabular}
@@ -541,7 +541,7 @@ Thứ tự thực thi các tệp SQL là điều kiện bắt buộc để tái 
 \begin{enumerate}[leftmargin=*, itemsep=2pt]
   \item \textbf{Cài đặt một lệnh:} chạy \texttt{mysql -u root -p -{}-commands -{}-force < sql/install.sql} (hoặc gõ \texttt{source sql/install.sql} bên trong dấu nhắc \texttt{mysql>}). Cờ \texttt{-{}-commands} cần thiết trên MySQL \texttt{9.x} khi dùng chuyển hướng đầu vào để bật lệnh \texttt{source} phía client.
   \item \textbf{Kiểm tra ràng buộc và trigger (không đổi dữ liệu):} chạy \texttt{test/checks\_1.sql} và \texttt{test/checks\_2.sql} với cờ \texttt{-{}-force -{}-table}; hai tệp kiểm thử này bọc lệnh thử trong \texttt{START TRANSACTION ... ROLLBACK} nên giữ nguyên trạng dữ liệu mẫu.
-  \item \textbf{Kiểm tra thủ tục, báo cáo, phân quyền và truy vấn phân tích:} chạy lần lượt \texttt{test/admin\_checks.sql}, \texttt{test/transfer\_checks.sql}, \texttt{test/report\_checks.sql}, \texttt{test/security\_checks.sql} (từng phần theo từng tài khoản \texttt{app\_*}), hoặc nạp thêm \texttt{demo/seed\_analytics.sql} để chạy 5 tệp truy vấn trong \texttt{demo/}. Do các thủ tục tự \texttt{COMMIT} bên trong, trước khi chạy tệp kiểm thử mới cần nạp lại từ \texttt{sql/install.sql}.
+  \item \textbf{Kiểm tra thủ tục, báo cáo, phân quyền và truy vấn phân tích:} chạy lần lượt \texttt{test/admin\_checks.sql}, \texttt{test/transfer\_checks.sql}, \texttt{test/report\_checks.sql}, \texttt{test/security\_checks.sql} (từng phần theo từng tài khoản \texttt{app\_*}), \texttt{test/test.sql}, hoặc nạp thêm \texttt{demo/seed\_analytics.sql} để chạy 5 tệp truy vấn trong \texttt{demo/}. Do các thủ tục tự \texttt{COMMIT} bên trong, trước khi chạy tệp kiểm thử mới cần nạp lại từ \texttt{sql/install.sql}.
 \end{enumerate}
 
 \subsection{Quy ước giao diện thủ tục và chuẩn hóa mã lỗi}
@@ -588,11 +588,12 @@ Toàn bộ quá trình cài đặt và các tệp kiểm thử chức năng, rà
 \texttt{test/}\newline\texttt{transfer\_checks.sql} & Thủ tục chuyển tiền \texttt{sp\_transfer} & 9/9 lệnh sai bị chặn đúng nhãn (\texttt{AUTH:}, \texttt{INPUT:}, \texttt{STATE:}); gửi lặp \texttt{key-001} không trừ tiền lần hai; 3 dòng \texttt{FAILED} ghi đúng; tổng số dư \texttt{75.250.000}, \texttt{BR8} rỗng. & Đạt \\
 \texttt{test/}\newline\texttt{report\_checks.sql} & Báo cáo, lọc giao dịch \& view đối soát & Đủ 8/8 nhóm kiểm tra (sao kê, lọc trạng thái/tiền tệ/khoảng tiền, phân quyền); \texttt{v\_balance\_mismatch} rỗng; tổng 9 thủ tục. & Đạt \\
 \texttt{test/}\newline\texttt{security\_checks.sql} & 4 MySQL role \& 4 tài khoản \texttt{app\_*} & Chặn mọi truy cập trực tiếp bảng (\texttt{ERROR 1142}) và thủ tục ngoài quyền (\texttt{ERROR 1370}); cho phép đúng thủ tục/view đã cấp. & Đạt \\
+\texttt{test/test.sql} & Tệp kiểm thử tổng hợp 11 bước & Bước 1--10 khớp số liệu thật (\texttt{total\_tables = 9}, 17/17 lệnh sai bị chặn, tổng số dư \texttt{75.550.000}, đối soát \texttt{BR8} rỗng); Bước 11 hướng dẫn chạy 2 phiên. & Đạt (B1--10) \\
 \bottomrule
 \end{longtable}
 
 \subsection{Phân tích bảo toàn số dư và đối soát sổ cái}
-Trong quá trình kiểm thử giao dịch và nạp/rút liên hoàn trên nền \texttt{06\_seed.sql}, tổng số dư toàn hệ thống được theo dõi chặt chẽ qua các trạng thái chuyển tiền thành công, giao dịch bị từ chối và giao dịch tiền mặt (Hình~\ref{fig:balance-conservation}). Khi chuyển tiền nội bộ (\texttt{1.000.000} đồng) hoặc khi ba lệnh chuyển tiền vi phạm bị từ chối và ghi dòng \texttt{FAILED}, tổng số dư toàn hệ thống giữ nguyên ở mức \texttt{75.250.000} ($\Delta = 0$). Chỉ khi giao dịch viên nạp \texttt{500.000} và rút \texttt{200.000}, tổng số dư mới biến thiên đúng bằng phần chênh lệch ròng (\texttt{75.550.000}, $\Delta = +300.000$), đồng thời truy vấn đối soát \texttt{v\_balance\_mismatch} trả về \texttt{0} dòng sai lệch ở mọi bước.
+Trong tệp kiểm thử tổng hợp \texttt{test/test.sql} trên nền \texttt{06\_seed.sql}, tổng số dư toàn hệ thống được theo dõi chặt chẽ qua các trạng thái chuyển tiền thành công, giao dịch bị từ chối và giao dịch tiền mặt (Hình~\ref{fig:balance-conservation}). Khi chuyển tiền nội bộ (\texttt{1.000.000} đồng) hoặc khi ba lệnh chuyển tiền vi phạm bị từ chối và ghi dòng \texttt{FAILED}, tổng số dư toàn hệ thống giữ nguyên ở mức \texttt{75.250.000} ($\Delta = 0$). Chỉ khi giao dịch viên nạp \texttt{500.000} và rút \texttt{200.000}, tổng số dư mới biến thiên đúng bằng phần chênh lệch ròng (\texttt{75.550.000}, $\Delta = +300.000$), đồng thời truy vấn đối soát \texttt{v\_balance\_mismatch} trả về \texttt{0} dòng sai lệch ở mọi bước.
 
 \begin{figure}[htbp]
 \centering
@@ -613,7 +614,7 @@ Trong quá trình kiểm thử giao dịch và nạp/rút liên hoàn trên nề
   \draw[balarr] (b2.east) -- (b3.west);
   \draw[balarr] (b3.east) -- (b4.west);
 \end{tikzpicture}
-\caption{Diễn biến tổng số dư toàn hệ thống (\texttt{SUM(balance)}) qua các giai đoạn kiểm thử giao dịch và nạp/rút liên hoàn.}
+\caption{Diễn biến tổng số dư toàn hệ thống (\texttt{SUM(balance)}) qua các giai đoạn chính trong tệp \texttt{test/test.sql}.}
 \label{fig:balance-conservation}
 \end{figure}
 
