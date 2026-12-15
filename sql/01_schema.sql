@@ -15,7 +15,7 @@ CREATE TABLE APP_USER (
     CONSTRAINT uq_app_user_phone UNIQUE (phone)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 2) CURRENCY: Danh mục loại tiền tệ hỗ trợ (BR5, BR11)
+-- 2) CURRENCY: Danh mục loại tiền tệ hỗ trợ (BR5)
 CREATE TABLE CURRENCY (
     currency_code CHAR(3)     NOT NULL,
     name          VARCHAR(50) NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE PERMISSION (
     CONSTRAINT uq_permission_resource_action UNIQUE (resource, action)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 5) ACCOUNT: Tài khoản ngân hàng của người dùng (BR1: số dư >= 0, BR4: trạng thái, BR11: tối đa 1 TK/loại tiền)
+-- 5) ACCOUNT: Tài khoản ngân hàng của người dùng (BR1: số dư >= 0, BR4: trạng thái)
 CREATE TABLE ACCOUNT (
     account_number VARCHAR(20) NOT NULL,
     user_id        INT         NOT NULL,
@@ -57,7 +57,6 @@ CREATE TABLE ACCOUNT (
     CONSTRAINT fk_account_currency FOREIGN KEY (currency_code)
         REFERENCES CURRENCY (currency_code)
         ON DELETE RESTRICT ON UPDATE RESTRICT,
-    CONSTRAINT uq_account_user_currency UNIQUE (user_id, currency_code),
     CONSTRAINT chk_account_type CHECK (account_type IN ('CHECKING', 'SAVINGS')),
     CONSTRAINT chk_account_balance_nonneg CHECK (balance >= 0),
     CONSTRAINT chk_account_status CHECK (status IN ('ACTIVE', 'FROZEN', 'CLOSED'))

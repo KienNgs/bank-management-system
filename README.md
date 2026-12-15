@@ -52,7 +52,6 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
 | BR6 | Khóa chống trùng lặp giao dịch là duy nhất | `UNIQUE (idempotency_key)` (`uq_transfer_idempotency_key`) |
 | BR8 | Số dư sau khớp với số dư trước cộng/trừ số tiền biến động | `CHECK` công thức theo `entry_type` (`chk_bh_balance_math`) |
 | BR10 | Email và số điện thoại người dùng là duy nhất | `UNIQUE (email)` (`uq_app_user_email`), `UNIQUE (phone)` (`uq_app_user_phone`) |
-| BR11 | Mỗi người dùng tối đa một tài khoản cho mỗi loại tiền | `UNIQUE (user_id, currency_code)` (`uq_account_user_currency`) |
 | Khác | Giới hạn giá trị hợp lệ của trạng thái, loại tài khoản, loại biến động và liên kết `transfer_id` | `CHECK` (`chk_account_type`, `chk_account_status`, `chk_transfer_status`, `chk_bh_entry_type`, `chk_bh_balance_before_nonneg`, `chk_bh_balance_after_nonneg`, `chk_bh_transfer_link`) |
 
 ### Chạy
@@ -73,7 +72,7 @@ source test/checks_1.sql
 ```
 Kết quả đúng khi kiểm tra:
 - Có 9 bảng trong `bank_db`.
-- 12 lệnh sai ở Phần A đều bị từ chối.
+- 11 lệnh sai ở Phần A đều bị từ chối.
 - Truy vấn đối soát số dư theo BR8 trả về rỗng.
 - Có 3 chỉ mục (`idx_bh_account_changed` trên lịch sử số dư theo thời gian, `idx_transfer_from_created` và `idx_transfer_to_created` trên giao dịch theo tài khoản nguồn và đích).
 - Tổng cộng 12 ràng buộc `CHECK`. Số dòng dữ liệu mẫu từng bảng xem trong `test/checks_1.sql`.
@@ -138,7 +137,7 @@ Các thủ tục kiểm tra quyền bằng `fn_has_permission` trước khi ghi 
 ### Quy ước thông báo lỗi
 - Nhãn `AUTH:`, `INPUT:`, `STATE:`: lỗi nghiệp vụ kiểm tra quyền, dữ liệu đầu vào hoặc trạng thái bên trong thủ tục.
 - Nhãn `BRx:`: lỗi quy tắc nghiệp vụ do trigger chặn (ví dụ `BR4`, `BR12`).
-- Lỗi ràng buộc `UNIQUE` / `CHECK`: do MySQL tự báo (ví dụ trùng mã khóa `1062` cho `BR10`, `BR11`).
+- Lỗi ràng buộc `UNIQUE` / `CHECK`: do MySQL tự báo (ví dụ trùng mã khóa `1062` cho `BR6`, `BR10`).
 
 ### Chạy
 Trong dấu nhắc `mysql>`, nạp theo đúng thứ tự:

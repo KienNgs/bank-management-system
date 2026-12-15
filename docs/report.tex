@@ -125,7 +125,7 @@ Dự án xây dựng tầng cơ sở dữ liệu cho hệ thống quản lý tà
 
 \subsection{Kết quả kiểm chứng và tổng hợp}
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \textbf{Toàn vẹn nghiệp vụ:} Toàn bộ 12 quy tắc (\texttt{BR1}--\texttt{BR12}) được CSDL tự bảo vệ; tệp \texttt{sql/install.sql} và 7 tệp kiểm thử trong \texttt{test/} chạy sạch lỗi trên MySQL 9.7.0.
+  \item \textbf{Toàn vẹn nghiệp vụ:} Toàn bộ 11 quy tắc (\texttt{BR1}--\texttt{BR10}, \texttt{BR12}) được CSDL tự bảo vệ; tệp \texttt{sql/install.sql} và 7 tệp kiểm thử trong \texttt{test/} chạy sạch lỗi trên MySQL 9.7.0.
   \item \textbf{Nhất quán \& kiểm toán:} View đối soát \texttt{v\_balance\_mismatch} luôn trả về rỗng; mọi biến động số dư và giao dịch \texttt{SUCCESS} đều bất biến trước \texttt{UPDATE}/\texttt{DELETE}.
   \item \textbf{An toàn truy cập:} 4 tài khoản dịch vụ \texttt{app\_*} bị từ chối mọi truy vấn trực tiếp vào bảng (\texttt{ERROR 1142}) và mọi thủ tục ngoài quyền (\texttt{ERROR 1370}).
 \end{itemize}
@@ -138,7 +138,7 @@ Dự án xây dựng tầng cơ sở dữ liệu cho hệ thống quản lý tà
 \toprule
 \textbf{Thành phần} & \textbf{Quy mô} & \textbf{Vai trò và kết quả kiểm chứng} \\
 \midrule
-Lược đồ \& chỉ mục (\texttt{01\_schema.sql}) & 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục & Chuẩn hóa thực thể yếu \texttt{BALANCE\_HISTORY} và 4 bảng RBAC; lưu tiền bằng \texttt{BIGINT}; bảo vệ \texttt{BR1}, \texttt{BR2}, \texttt{BR3}, \texttt{BR6}, \texttt{BR8}, \texttt{BR10}, \texttt{BR11}. \\
+Lược đồ \& chỉ mục (\texttt{01\_schema.sql}) & 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục & Chuẩn hóa thực thể yếu \texttt{BALANCE\_HISTORY} và 4 bảng RBAC; lưu tiền bằng \texttt{BIGINT}; bảo vệ \texttt{BR1}, \texttt{BR2}, \texttt{BR3}, \texttt{BR6}, \texttt{BR8}, \texttt{BR10}. \\
 Hàm \& Trigger (\texttt{02\_functions.sql}, \texttt{02\_triggers.sql}) & 2 hàm, 7 trigger & Kiểm tra quyền RBAC và quyền sở hữu tài khoản; tự động chặn vi phạm \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12}. \\
 Thủ tục nghiệp vụ (\texttt{03\_procedures\_*.sql}) & 7 thủ tục & Quản trị (4), nạp/rút (2) và chuyển tiền nguyên tử \texttt{sp\_transfer} (khóa tăng dần \texttt{FOR UPDATE}, idempotency, ghi vết \texttt{FAILED}, thử lại deadlock tối đa 3 lần). \\
 Báo cáo \& đối soát (\texttt{04\_reports.sql}) & 2 thủ tục, 1 view & Xuất sao kê, lọc giao dịch theo phạm vi quyền và đối soát \texttt{v\_balance\_mismatch} (kết quả rỗng khi khớp \texttt{BR8}). \\
@@ -359,7 +359,7 @@ Lược đồ \texttt{bank\_db} được thiết kế đạt chuẩn BCNF trên 
 \endhead
 \texttt{APP\_USER} & Định danh & \texttt{user\_id} & \texttt{UNIQUE(email)}, \texttt{UNIQUE(phone)} (\texttt{BR10}); lưu \texttt{password\_hash}. \\
 \texttt{CURRENCY} & Danh mục & \texttt{currency\_code} & Mã tiền tệ \texttt{CHAR(3)} (\texttt{VND}, \texttt{USD}). \\
-\texttt{ACCOUNT} & Nghiệp vụ & \texttt{account\_number} & \texttt{FK} $\to$ \texttt{APP\_USER}, \texttt{CURRENCY}; \texttt{UNIQUE(user\_id, currency\_code)} (\texttt{BR11}); \texttt{CHECK(balance >= 0)} (\texttt{BR1}); \texttt{type}/\texttt{status}. \\
+\texttt{ACCOUNT} & Nghiệp vụ & \texttt{account\_number} & \texttt{FK} $\to$ \texttt{APP\_USER}, \texttt{CURRENCY}; \texttt{CHECK(balance >= 0)} (\texttt{BR1}); \texttt{type}/\texttt{status} (mỗi người có thể mở nhiều tài khoản). \\
 \texttt{TRANSFER} & Nghiệp vụ & \texttt{transfer\_id} & 2 \texttt{FK} $\to$ \texttt{ACCOUNT}; \texttt{UNIQUE(idempotency\_key)} (\texttt{BR6}); \texttt{CHECK(amount > 0)} (\texttt{BR2}); \texttt{CHECK(from <> to)} (\texttt{BR3}); 2 chỉ mục \texttt{NFR4}. \\
 \texttt{BALANCE\_HISTORY} & Thực thể yếu & \texttt{(account\_number, entry\_no)} & \texttt{FK} $\to$ \texttt{ACCOUNT}, \texttt{TRANSFER} (\texttt{NULL} nếu nạp/rút); \texttt{CHECK} công thức số dư (\texttt{BR8}); 1 chỉ mục \texttt{NFR4}. \\
 \texttt{ROLE} & RBAC & \texttt{role\_id} & \texttt{UNIQUE(role\_name)} (\texttt{CUSTOMER}, \texttt{TELLER}, \texttt{AUDITOR}, \texttt{ADMIN}). \\
@@ -387,7 +387,7 @@ Một lược đồ quan hệ $R$ đạt dạng chuẩn Boyce--Codd (\textbf{BCN
 \texttt{CURRENCY} & \{\texttt{currency\_code}\} & \texttt{currency\_code} $\to$ \texttt{name}, \texttt{symbol}. & \textbf{BCNF} \\
 \texttt{ROLE} & \{\texttt{role\_id}\},\newline \{\texttt{role\_name}\} & \texttt{role\_id} $\to$ \texttt{role\_name}, \texttt{description};\newline \texttt{role\_name} $\to$ \texttt{role\_id}. & \textbf{BCNF} \\
 \texttt{PERMISSION} & \{\texttt{permission\_id}\},\newline \{(\texttt{resource}, \texttt{action})\} & \texttt{permission\_id} $\to$ \texttt{resource}, \texttt{action};\newline (\texttt{resource}, \texttt{action}) $\to$ \texttt{permission\_id}. & \textbf{BCNF} \\
-\texttt{ACCOUNT} & \{\texttt{account\_number}\},\newline \{(\texttt{user\_id},\newline \texttt{currency\_code})\} (\texttt{BR11}) & \texttt{account\_number} $\to$ \texttt{user\_id}, \texttt{currency\_code}, \texttt{account\_type}, \texttt{balance}, \texttt{status}, \texttt{opened\_at};\newline (\texttt{user\_id}, \texttt{currency\_code}) $\to$ \texttt{account\_number}. & \textbf{BCNF} \\
+\texttt{ACCOUNT} & \{\texttt{account\_number}\} & \texttt{account\_number} $\to$ \texttt{user\_id}, \texttt{currency\_code}, \texttt{account\_type}, \texttt{balance}, \texttt{status}, \texttt{opened\_at}. & \textbf{BCNF} \\
 \texttt{TRANSFER} & \{\texttt{transfer\_id}\},\newline \{\texttt{idempotency\_key}\} (\texttt{BR6}) & \texttt{transfer\_id} $\to$ \texttt{from\_account}, \texttt{to\_account}, \texttt{amount}, \texttt{status}, \texttt{description}, \texttt{idempotency\_key}, \texttt{created\_at};\newline \texttt{idempotency\_key} $\to$ \texttt{transfer\_id}. & \textbf{BCNF} \\
 \texttt{BALANCE\_}\newline\texttt{HISTORY} & \{(\texttt{account\_number},\newline \texttt{entry\_no})\} & (\texttt{account\_number}, \texttt{entry\_no}) $\to$ \texttt{entry\_type}, \texttt{change\_amount}, \texttt{balance\_before}, \texttt{balance\_after}, \texttt{changed\_at}, \texttt{transfer\_id} (không phụ thuộc bộ phận). & \textbf{BCNF}\newline (theo khóa;*) \\
 \texttt{USER\_ROLE} & \{(\texttt{user\_id}, \texttt{role\_id})\} & (\texttt{user\_id}, \texttt{role\_id}) $\to$ \texttt{assigned\_at}. & \textbf{BCNF} \\
@@ -401,11 +401,11 @@ Hai quyết định thiết kế chuẩn hóa đáng chú ý trong Bảng~\ref{t
   \item \textbf{Thuộc tính tính toán có kiểm soát trên \texttt{BALANCE\_HISTORY} (*):} Xét trên các thuộc tính độc lập ngữ nghĩa, mọi thuộc tính không khóa đều phụ thuộc đầy đủ vào khóa chính kép (\texttt{account\_number}, \texttt{entry\_no}). Riêng quan hệ số học (\texttt{entry\_type}, \texttt{balance\_before}, \texttt{change\_amount}) $\to$ \texttt{balance\_after} (\texttt{BR8}) là phần lưu trữ dư có chủ đích của mô hình sổ cái kế toán nhằm giúp đối soát số dư tức thời với chi phí $O(1)$ thay vì phải cộng dồn lại từ bút toán đầu tiên. Khoản dư có kiểm soát này hoàn toàn không gây dị thường sửa/xóa (\emph{update/delete anomalies}) nhờ ràng buộc \texttt{chk\_bh\_balance\_math} kiểm tra ngay khi chèn và cặp trigger bất biến \texttt{trg\_bh\_no\_update}, \texttt{trg\_bh\_no\_delete} (\texttt{BR7}) cấm mọi thao tác chỉnh sửa về sau.
 \end{itemize}
 
-\subsection{Cơ chế bảo vệ 12 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR12})}
+\subsection{Cơ chế bảo vệ 11 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR10}, \texttt{BR12})}
 Các quy tắc nghiệp vụ được phân tầng thực thi tùy theo phạm vi dữ liệu: ràng buộc nội dòng/nội bảng được cài trực tiếp bằng \texttt{CHECK}/\texttt{UNIQUE} trong \texttt{01\_schema.sql}, ràng buộc liên bảng hoặc chống sửa/xóa được cài bằng 7 trigger trong \texttt{02\_triggers.sql}, còn các quy tắc kiểm tra trạng thái trước giao dịch và đối soát được kết hợp trong thủ tục và view (Bảng~\ref{tab:br-enforcement}).
 
 \begin{longtable}{@{}P{0.08\textwidth}P{0.31\textwidth}P{0.18\textwidth}P{0.35\textwidth}@{}}
-\caption{Phân tầng thực thi 12 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR12}) trong \texttt{bank\_db}.}
+\caption{Phân tầng thực thi 11 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR10}, \texttt{BR12}) trong \texttt{bank\_db}.}
 \label{tab:br-enforcement}\\
 \toprule
 \textbf{Mã} & \textbf{Quy tắc nghiệp vụ} & \textbf{Tầng bảo vệ} & \textbf{Đối tượng cài đặt cụ thể} \\
@@ -425,7 +425,6 @@ Các quy tắc nghiệp vụ được phân tầng thực thi tùy theo phạm v
 \texttt{BR8} & Số dư sau khớp công thức và khớp \texttt{ACCOUNT} & Lược đồ + View & \texttt{chk\_bh\_balance\_math} và view đối soát \texttt{v\_balance\_mismatch}. \\
 \texttt{BR9} & Giao dịch \texttt{SUCCESS} bất biến & Trigger & \texttt{trg\_transfer\_no\_}\allowbreak\texttt{update\_success}, \texttt{trg\_transfer\_no\_}\allowbreak\texttt{delete\_success}. \\
 \texttt{BR10} & Email và số điện thoại là duy nhất & Lược đồ (\texttt{UNIQUE}) & \texttt{uq\_app\_user\_email}, \texttt{uq\_app\_user\_phone} trên \texttt{APP\_USER}. \\
-\texttt{BR11} & Tối đa 1 tài khoản mỗi loại tiền/người & Lược đồ (\texttt{UNIQUE}) & \texttt{uq\_account\_user\_currency} trên \texttt{ACCOUNT}. \\
 \texttt{BR12} & Chỉ đóng tài khoản khi số dư bằng 0 & Trigger & \texttt{trg\_account\_before\_}\allowbreak\texttt{update\_close} trên \texttt{ACCOUNT}. \\
 \bottomrule
 \end{longtable}
@@ -559,7 +558,7 @@ Mọi thủ tục lưu trữ đều nhận tham số đầu tiên là \texttt{p\
 \texttt{INPUT:} (mã \texttt{1644}) & Thủ tục lưu trữ & Đầu vào không hợp lệ, thiếu trường hoặc sai tham số idempotency (\texttt{INPUT: amount must be positive}). \\
 \texttt{STATE:} (mã \texttt{1644}) & Thủ tục lưu trữ & Vi phạm trạng thái nghiệp vụ động (\texttt{STATE: insufficient funds}, \texttt{STATE: a CLOSED account cannot change status}). \\
 \texttt{BRx:} (mã \texttt{1644}) & Trigger (\texttt{02\_triggers.sql}) & Chặn vi phạm \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12} (\texttt{BR7: balance history is append-only}). \\
-\texttt{1062}, \texttt{1452}, \texttt{3819} & Lược đồ MySQL & Vi phạm ràng buộc \texttt{UNIQUE} (\texttt{BR6}, \texttt{BR10}, \texttt{BR11}), khóa ngoại \texttt{FOREIGN KEY} và \texttt{CHECK} (\texttt{BR1}, \texttt{BR2}, \texttt{BR3}, \texttt{BR8}). \\
+\texttt{1062}, \texttt{1452}, \texttt{3819} & Lược đồ MySQL & Vi phạm ràng buộc \texttt{UNIQUE} (\texttt{BR6}, \texttt{BR10}), khóa ngoại \texttt{FOREIGN KEY} và \texttt{CHECK} (\texttt{BR1}, \texttt{BR2}, \texttt{BR3}, \texttt{BR8}). \\
 \texttt{1142}, \texttt{1370} & Phân quyền MySQL & Từ chối thao tác trực tiếp trên bảng (\texttt{1142}) hoặc gọi thủ tục không được cấp \texttt{EXECUTE} (\texttt{1370}). \\
 \bottomrule
 \end{tabular}
@@ -582,13 +581,13 @@ Toàn bộ quá trình cài đặt và các tệp kiểm thử chức năng, rà
 \midrule
 \endhead
 \texttt{sql/install.sql} & Cài đặt toàn bộ 9 tệp SQL theo thứ tự & Nạp sạch lỗi với \texttt{-{}-commands}; tạo đủ 9 bảng, 1 view, 7 trigger, 2 hàm, 9 thủ tục. & Đạt \\
-\texttt{test/checks\_1.sql} & Ràng buộc lược đồ \& chỉ mục & 12/12 lệnh sai bị từ chối (\texttt{3819}, \texttt{1062}, \texttt{1452}); đủ 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục \texttt{NFR4}; đối soát \texttt{BR8} rỗng. & Đạt \\
+\texttt{test/checks\_1.sql} & Ràng buộc lược đồ \& chỉ mục & 11/11 lệnh sai bị từ chối (\texttt{3819}, \texttt{1062}, \texttt{1452}); đủ 9 bảng, 12 \texttt{CHECK}, 3 chỉ mục \texttt{NFR4}; đối soát \texttt{BR8} rỗng. & Đạt \\
 \texttt{test/checks\_2.sql} & Hàm RBAC \& 7 trigger nghiệp vụ & 15/15 lệnh gọi hàm đúng giá trị; 9/9 lệnh sai bị chặn nhãn \texttt{BR4}, \texttt{BR5}, \texttt{BR7}, \texttt{BR9}, \texttt{BR12}; 6/6 ca hợp lệ thành công; dữ liệu nguyên trạng sau \texttt{ROLLBACK}. & Đạt \\
-\texttt{test/}\newline\texttt{admin\_checks.sql} & 4 thủ tục quản trị (\texttt{03\_procedures\_}\newline\texttt{admin.sql}) & 19/19 lệnh sai bị từ chối đúng thông báo (\texttt{AUTH:}, \texttt{INPUT:}, \texttt{STATE:}, \texttt{BR12}, \texttt{1062}); 7/7 ca hợp lệ thành công; 4/4 truy vấn tổng kết khớp. & Đạt \\
+\texttt{test/}\newline\texttt{admin\_checks.sql} & 4 thủ tục quản trị (\texttt{03\_procedures\_}\newline\texttt{admin.sql}) & 18/18 lệnh sai bị từ chối đúng thông báo (\texttt{AUTH:}, \texttt{INPUT:}, \texttt{STATE:}, \texttt{BR12}, \texttt{1062}); 7/7 ca hợp lệ thành công; 4/4 truy vấn tổng kết khớp. & Đạt \\
 \texttt{test/}\newline\texttt{transfer\_checks.sql} & Thủ tục chuyển tiền \texttt{sp\_transfer} & 9/9 lệnh sai bị chặn đúng nhãn (\texttt{AUTH:}, \texttt{INPUT:}, \texttt{STATE:}); gửi lặp \texttt{key-001} không trừ tiền lần hai; 3 dòng \texttt{FAILED} ghi đúng; tổng số dư \texttt{75.250.000}, \texttt{BR8} rỗng. & Đạt \\
 \texttt{test/}\newline\texttt{report\_checks.sql} & Báo cáo, lọc giao dịch \& view đối soát & Đủ 8/8 nhóm kiểm tra (sao kê, lọc trạng thái/tiền tệ/khoảng tiền, phân quyền); \texttt{v\_balance\_mismatch} rỗng; tổng 9 thủ tục. & Đạt \\
 \texttt{test/}\newline\texttt{security\_checks.sql} & 4 MySQL role \& 4 tài khoản \texttt{app\_*} & Chặn mọi truy cập trực tiếp bảng (\texttt{ERROR 1142}) và thủ tục ngoài quyền (\texttt{ERROR 1370}); cho phép đúng thủ tục/view đã cấp. & Đạt \\
-\texttt{test/test.sql} & Tệp kiểm thử tổng hợp 11 bước & Bước 1--10 khớp số liệu thật (\texttt{total\_tables = 9}, 17/17 lệnh sai bị chặn, tổng số dư \texttt{75.550.000}, đối soát \texttt{BR8} rỗng); Bước 11 hướng dẫn chạy 2 phiên. & Đạt (B1--10) \\
+\texttt{test/test.sql} & Tệp kiểm thử tổng hợp 11 bước & Bước 1--10 khớp số liệu thật (\texttt{total\_tables = 9}, 16/16 lệnh sai bị chặn, tổng số dư \texttt{75.550.000}, đối soát \texttt{BR8} rỗng); Bước 11 hướng dẫn chạy 2 phiên. & Đạt (B1--10) \\
 \bottomrule
 \end{longtable}
 
@@ -691,7 +690,7 @@ Do đề tài chỉ thực hiện tầng cơ sở dữ liệu, phần xác thự
 \subsection{Tổng kết kết quả đạt được và bài học kinh nghiệm}
 Đồ án đã thiết kế, cài đặt và kiểm chứng hoàn chỉnh tầng cơ sở dữ liệu cho hệ thống quản lý tài khoản và chuyển tiền ngân hàng (\texttt{bank\_db}, Nhóm 5) trên MySQL \texttt{8.0.16+} (chạy thật trên MySQL \texttt{9.7.0}). Các kết luận chính được hậu thuẫn trực tiếp bởi kết quả thực thi trong kho mã nguồn:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \textbf{Mô hình dữ liệu chặt chẽ và tự bảo vệ:} 9 bảng chuẩn hóa, 12 ràng buộc \texttt{CHECK}, các khóa \texttt{UNIQUE}/\texttt{FOREIGN KEY} (\texttt{RESTRICT}) cùng 7 trigger đảm bảo trọn vẹn 12 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR12}) ngay tại tầng CSDL.
+  \item \textbf{Mô hình dữ liệu chặt chẽ và tự bảo vệ:} 9 bảng chuẩn hóa, 12 ràng buộc \texttt{CHECK}, các khóa \texttt{UNIQUE}/\texttt{FOREIGN KEY} (\texttt{RESTRICT}) cùng 7 trigger đảm bảo trọn vẹn 11 quy tắc nghiệp vụ (\texttt{BR1}--\texttt{BR10}, \texttt{BR12}) ngay tại tầng CSDL.
   \item \textbf{Giao dịch nguyên tử và an toàn đồng thời:} thủ tục \texttt{sp\_transfer} thực thi trừ nguồn, cộng đích, ghi 2 dòng \texttt{BALANCE\_HISTORY} và cập nhật \texttt{SUCCESS} trong một giao dịch duy nhất; khóa \texttt{FOR UPDATE} theo thứ tự tăng dần kết hợp retry tối đa 3 lần giúp phòng tránh bế tắc, đồng thời bảo toàn tính lũy đẳng (\texttt{BR6}) và lưu vết \texttt{FAILED}.
   \item \textbf{Kiểm soát truy cập hai lớp và khả năng tái tạo:} 4 MySQL role chỉ cấp quyền \texttt{EXECUTE} (cùng \texttt{SELECT} view đối soát cho kiểm toán viên) kết hợp kiểm tra RBAC qua \texttt{fn\_has\_permission}; toàn bộ hệ thống dựng lại bằng một lệnh \texttt{sql/install.sql} và đạt toàn bộ kiểm thử trong \texttt{test/}.
 \end{itemize}

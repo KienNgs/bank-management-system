@@ -103,7 +103,7 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AUTH: permission denied';
     END IF;
 
-    -- Kiểm tra đầu vào (không kiểm tra BR11 để UNIQUE (user_id, currency_code) tự báo lỗi)
+    -- Kiểm tra đầu vào
     IF p_user_id IS NULL OR NOT EXISTS (SELECT 1 FROM APP_USER WHERE user_id = p_user_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: user not found';
     END IF;

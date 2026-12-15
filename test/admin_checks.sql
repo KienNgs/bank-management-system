@@ -59,11 +59,7 @@ WHERE account_number = @acc1;
 -- KẾT QUẢ MONG ĐỢI: bị từ chối với thông báo 'AUTH: permission denied'
 CALL sp_open_account(1, @u1, 'USD', 'CHECKING', @acc_err);
 
--- 8. sp_open_account: TELLER (user 4) mở thêm tài khoản VND cho @u1 (đã có VND)
--- KẾT QUẢ MONG ĐỢI: bị từ chối lỗi trùng khóa 1062 (BR11: uq_account_user_currency)
-CALL sp_open_account(4, @u1, 'VND', 'SAVINGS', @acc_err);
-
--- 9. sp_open_account: TELLER (user 4) mở tài khoản USD SAVINGS cho @u1
+-- 8. sp_open_account: TELLER (user 4) mở tài khoản USD SAVINGS cho @u1
 -- KẾT QUẢ MONG ĐỢI: thành công, @acc2 = '1000000008'
 CALL sp_open_account(4, @u1, 'USD', 'SAVINGS', @acc2);
 SELECT @acc2 AS opened_acc2;

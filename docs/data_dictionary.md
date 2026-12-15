@@ -74,7 +74,6 @@ Ràng buộc cấp bảng:
 - `PRIMARY KEY`: `pk_account` (`account_number`)
 - `FOREIGN KEY`: `fk_account_user` (`user_id`) → `APP_USER(user_id)` (`ON DELETE RESTRICT ON UPDATE RESTRICT`)
 - `FOREIGN KEY`: `fk_account_currency` (`currency_code`) → `CURRENCY(currency_code)` (`ON DELETE RESTRICT ON UPDATE RESTRICT`)
-- `UNIQUE`: `uq_account_user_currency` (`user_id`, `currency_code`) — BR11
 - `CHECK`: `chk_account_type` (`account_type IN ('CHECKING', 'SAVINGS')`)
 - `CHECK`: `chk_account_balance_nonneg` (`balance >= 0`) — BR1
 - `CHECK`: `chk_account_status` (`status IN ('ACTIVE', 'FROZEN', 'CLOSED')`)
@@ -169,7 +168,7 @@ Một quan hệ $R$ đạt dạng chuẩn **BCNF** khi và chỉ khi mọi phụ
 | `CURRENCY` | `{currency_code}` | `currency_code -> name, symbol` | **BCNF** |
 | `ROLE` | `{role_id}`, `{role_name}` | `role_id -> role_name, description`; `role_name -> role_id` | **BCNF** |
 | `PERMISSION` | `{permission_id}`, `{(resource, action)}` | `permission_id -> resource, action`; `(resource, action) -> permission_id` | **BCNF** |
-| `ACCOUNT` | `{account_number}`, `{(user_id, currency_code)}` (BR11) | `account_number -> user_id, currency_code, account_type, balance, status, opened_at`; `(user_id, currency_code) -> account_number` | **BCNF** |
+| `ACCOUNT` | `{account_number}` | `account_number -> user_id, currency_code, account_type, balance, status, opened_at` | **BCNF** |
 | `TRANSFER` | `{transfer_id}`, `{idempotency_key}` (BR6) | `transfer_id -> from_account, to_account, amount, status, description, idempotency_key, created_at`; `idempotency_key -> transfer_id` | **BCNF** |
 | `BALANCE_HISTORY` | `{(account_number, entry_no)}` | `(account_number, entry_no) -> entry_type, change_amount, balance_before, balance_after, changed_at, transfer_id` (không phụ thuộc bộ phận) | **BCNF** (theo khóa; xem ghi chú) |
 | `USER_ROLE` | `{(user_id, role_id)}` | `(user_id, role_id) -> assigned_at` | **BCNF** |

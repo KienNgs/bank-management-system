@@ -43,9 +43,9 @@ INNER JOIN USER_ROLE ur ON u.user_id = ur.user_id
 INNER JOIN ROLE r ON ur.role_id = r.role_id
 ORDER BY u.user_id;
 
--- === BƯỚC 2: Ràng buộc do CSDL tự bảo vệ (BR1, BR2, BR3, BR8, BR10, BR11) ===
+-- === BƯỚC 2: Ràng buộc do CSDL tự bảo vệ (BR1, BR2, BR3, BR8, BR10) ===
 -- NÓI: Ngay cả khi thao tác trực tiếp bằng SQL, tầng lược đồ vẫn tự chặn mọi dữ liệu sai quy tắc nghiệp vụ.
--- KẾT QUẢ MONG ĐỢI: Cả 6 lệnh đều bị từ chối với lỗi CHECK (3819) hoặc UNIQUE (1062).
+-- KẾT QUẢ MONG ĐỢI: Cả 5 lệnh đều bị từ chối với lỗi CHECK (3819) hoặc UNIQUE (1062).
 
 -- BR1: Số dư không âm (balance = -1) -> KẾT QUẢ MONG ĐỢI: bị từ chối (ERROR 3819 chk_account_balance_nonneg)
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
@@ -62,10 +62,6 @@ VALUES ('1000000001', '1000000001', 100, 'PENDING', 'demo BR3', 'demo-br3');
 -- BR10: Email người dùng phải duy nhất -> KẾT QUẢ MONG ĐỢI: bị từ chối (ERROR 1062 uq_app_user_email)
 INSERT INTO APP_USER (full_name, email, phone, password_hash)
 VALUES ('Demo Dup Email', 'an.nguyen@example.com', '0999888777', '$2b$12$DemoHashOnlyNotRealPassword12345678901234567890123456');
-
--- BR11: Mỗi người dùng tối đa 1 tài khoản cho mỗi loại tiền -> KẾT QUẢ MONG ĐỢI: bị từ chối (ERROR 1062 uq_account_user_currency)
-INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
-VALUES ('9000000002', 1, 'VND', 'SAVINGS', 0, 'ACTIVE');
 
 -- BR8: Công thức lịch sử số dư sai (DEPOSIT 100 nhưng balance_after không đổi) -> KẾT QUẢ MONG ĐỢI: bị từ chối (ERROR 3819 chk_bh_balance_math)
 INSERT INTO BALANCE_HISTORY (account_number, entry_no, entry_type, change_amount, balance_before, balance_after, transfer_id)

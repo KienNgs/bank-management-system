@@ -133,8 +133,8 @@ GROUP BY t.from_account, u.full_name, a.currency_code, a.status
 HAVING COUNT(*) >= 2
 ORDER BY so_lenh_that_bai DESC;
 
--- Câu 39: Kiểm tra toàn vẹn ngoại tệ — phát hiện lệnh chuyển tiền thành công khác loại tiền (BR11)
--- Tác dụng thực tế: Kiểm toán viên kiểm chứng ràng buộc nghiệp vụ BR11 trên dữ liệu lịch sử; hệ thống an toàn phải trả về 0 dòng giao dịch SUCCESS lệch tiền tệ.
+-- Câu 39: Kiểm tra toàn vẹn ngoại tệ — phát hiện lệnh chuyển tiền thành công khác loại tiền (BR5)
+-- Tác dụng thực tế: Kiểm toán viên kiểm chứng ràng buộc nghiệp vụ BR5 trên dữ liệu lịch sử; hệ thống an toàn phải trả về 0 dòng giao dịch SUCCESS lệch tiền tệ.
 SELECT
     t.transfer_id,
     t.from_account,

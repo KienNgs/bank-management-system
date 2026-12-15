@@ -44,12 +44,7 @@ VALUES ('Test Trung Email', 'an.nguyen@example.com', '0999000001', '$2b$12$DemoH
 INSERT INTO APP_USER (full_name, email, phone, password_hash)
 VALUES ('Test Trung Phone', 'new.phone.test@example.com', '0901000001', '$2b$12$DemoHashOnlyNotRealPassword12345678901234567890123456');
 
--- 7. BR11: Mỗi người dùng tối đa 1 tài khoản cho mỗi loại tiền (user 1 đã có VND)
--- KẾT QUẢ MONG ĐỢI: bị từ chối (Duplicate entry cho uq_account_user_currency; ERROR 1062)
-INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
-VALUES ('9000000002', 1, 'VND', 'SAVINGS', 0, 'ACTIVE');
-
--- 8. BR8: Công thức số dư BALANCE_HISTORY sai (DEPOSIT 100 nhưng balance_after = balance_before)
+-- 7. BR8: Công thức số dư BALANCE_HISTORY sai (DEPOSIT 100 nhưng balance_after = balance_before)
 -- KẾT QUẢ MONG ĐỢI: bị từ chối (CHECK constraint 'chk_bh_balance_math' violated; ERROR 3819)
 INSERT INTO BALANCE_HISTORY (account_number, entry_no, entry_type, change_amount, balance_before, balance_after, transfer_id)
 VALUES ('1000000001', 2, 'DEPOSIT', 100, 50000000, 50000000, NULL);
