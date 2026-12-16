@@ -19,9 +19,6 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
    7. `sql/03_procedures_transfer.sql`
    8. `sql/04_reports.sql`
    9. `sql/05_security.sql`
-   > **Ghi chú**: Không chạy `sql/install.sql` trong MySQL Workbench vì Workbench không hỗ trợ lệnh `source`.
-3. Để chạy bộ 50 câu truy vấn phân tích trong `demo/`: mở và chạy `demo/seed_analytics.sql` (1 lần), sau đó mở các file `demo/01_...` đến `demo/05_...` và bấm **`⚡`** (hoặc `Ctrl + Enter` tại từng câu).
-4. Để chạy các file kiểm thử trong `test/`: bật **`Query` → `Continue on SQL Errors`** trên thanh menu trước khi bấm **`⚡`** để các lệnh cố tình gây lỗi không làm dừng file.
 
 ## Lược đồ và dữ liệu mẫu
 
