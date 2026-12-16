@@ -7,21 +7,21 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
 - Engine: InnoDB.
 - Bảng mã: `utf8mb4`.
 
-## Cài đặt nhanh
-1. Clone repository:
-   ```bash
-   git clone https://github.com/KienNgs/bank-management-system.git
-   cd bank-management-system
-   ```
-2. Nạp toàn bộ cơ sở dữ liệu bằng `sql/install.sql` tại thư mục gốc của repo (dùng tài khoản `root`):
-   ```bash
-   mysql -u root -p --commands --force < sql/install.sql
-   ```
-   Hoặc mở `mysql` client (`mysql -u <user> -p --force --table`) rồi chạy trong dấu nhắc `mysql>`:
-   ```sql
-   source sql/install.sql
-   ```
-   > **Ghi chú**: Cờ `--force` giúp các lệnh cố tình sai trong file kiểm tra không làm dừng quá trình chạy file. Lệnh `source` trong `sql/install.sql` chỉ dùng được với `mysql` client dòng lệnh (trên MySQL 9.x cần `--commands` khi chạy qua `<`), không dùng được trong một số công cụ đồ họa như MySQL Workbench.
+## Hướng dẫn chạy trên MySQL Workbench
+1. Mở MySQL Workbench, kết nối vào MySQL Server bằng tài khoản quản trị (`root`).
+2. Nhấn **`Ctrl + Shift + O`** (File → Open SQL Script...) và bấm biểu tượng **Tia sét `⚡`** (Execute toàn bộ script) để chạy lần lượt 9 file trong thư mục `sql/` theo đúng thứ tự:
+   1. `sql/01_schema.sql`
+   2. `sql/06_seed.sql`
+   3. `sql/02_functions.sql`
+   4. `sql/02_triggers.sql`
+   5. `sql/03_procedures_admin.sql`
+   6. `sql/03_procedures_money.sql`
+   7. `sql/03_procedures_transfer.sql`
+   8. `sql/04_reports.sql`
+   9. `sql/05_security.sql`
+   > **Ghi chú**: Không chạy `sql/install.sql` trong MySQL Workbench vì Workbench không hỗ trợ lệnh `source`.
+3. Để chạy bộ 50 câu truy vấn phân tích trong `demo/`: mở và chạy `demo/seed_analytics.sql` (1 lần), sau đó mở các file `demo/01_...` đến `demo/05_...` và bấm **`⚡`** (hoặc `Ctrl + Enter` tại từng câu).
+4. Để chạy các file kiểm thử trong `test/`: bật **`Query` → `Continue on SQL Errors`** trên thanh menu trước khi bấm **`⚡`** để các lệnh cố tình gây lỗi không làm dừng file.
 
 ## Lược đồ và dữ liệu mẫu
 
@@ -54,22 +54,10 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
 | BR10 | Email và số điện thoại người dùng là duy nhất | `UNIQUE (email)` (`uq_app_user_email`), `UNIQUE (phone)` (`uq_app_user_phone`) |
 | Khác | Giới hạn giá trị hợp lệ của trạng thái, loại tài khoản, loại biến động và liên kết `transfer_id` | `CHECK` (`chk_account_type`, `chk_account_status`, `chk_transfer_status`, `chk_bh_entry_type`, `chk_bh_balance_before_nonneg`, `chk_bh_balance_after_nonneg`, `chk_bh_transfer_link`) |
 
-### Chạy
-Trong dấu nhắc `mysql>`, chạy lần lượt:
-```sql
-source sql/01_schema.sql
-source sql/06_seed.sql
-```
-> **Cảnh báo**: `01_schema.sql` sẽ xóa và tạo lại CSDL `bank_db`. Ở lần chạy đầu tiên khi chưa có `bank_db`, lệnh `DROP DATABASE IF EXISTS` phát sinh 1 cảnh báo, điều này là bình thường.
-
 ### Dữ liệu mẫu
 Bộ dữ liệu mẫu trong `sql/06_seed.sql` gồm 2 loại tiền (`VND`, `USD`), 4 vai trò, 14 quyền, 6 người dùng và 6 tài khoản (trong đó có một tài khoản số dư bằng 0 và một tài khoản ở trạng thái `FROZEN` để thử nghiệm các tình huống biên). Toàn bộ dữ liệu và chuỗi mật khẩu băm đều là giá trị giả, chỉ dùng cho mục đích học tập.
 
-### Kiểm tra
-Trong dấu nhắc `mysql>`, chạy:
-```sql
-source test/checks_1.sql
-```
+### Kiểm tra (`test/checks_1.sql`)
 Kết quả đúng khi kiểm tra:
 - Có 9 bảng trong `bank_db`.
 - 11 lệnh sai ở Phần A đều bị từ chối.
@@ -100,19 +88,9 @@ Kết quả đúng khi kiểm tra:
 
 > **Ghi chú**: Dòng `TRANSFER` ở trạng thái `FAILED` không bị trigger BR4/BR5 chặn vì chỉ dùng để ghi lại một lần thử giao dịch bị từ chối, không phát sinh dịch chuyển tiền.
 
-### Chạy
-Trong dấu nhắc `mysql>`, sau khi đã nạp `sql/01_schema.sql` và `sql/06_seed.sql`, chạy lần lượt:
-```sql
-source sql/02_functions.sql
-source sql/02_triggers.sql
-```
-> **Lưu ý thứ tự**: Phải nạp `06_seed.sql` trước `02_triggers.sql` vì dữ liệu mẫu có chèn lịch sử khởi tạo cho tài khoản `FROZEN`, nếu cài trigger BR4 trước sẽ bị chặn.
+> **Lưu ý thứ tự**: Phải nạp `sql/06_seed.sql` trước `sql/02_triggers.sql` vì dữ liệu mẫu có chèn lịch sử khởi tạo cho tài khoản `FROZEN`, nếu cài trigger BR4 trước sẽ bị chặn.
 
-### Kiểm tra
-Trong dấu nhắc `mysql>`, chạy:
-```sql
-source test/checks_2.sql
-```
+### Kiểm tra (`test/checks_2.sql`)
 Kết quả đúng khi kiểm tra:
 - Các lệnh sai đều bị từ chối với thông báo bắt đầu bằng mã quy tắc (`BR4`, `BR5`, `BR7`, `BR9`, `BR11`).
 - Các lệnh hợp lệ và các lệnh gọi hàm kiểm tra đều thành công đúng giá trị kỳ vọng.
@@ -139,24 +117,7 @@ Các thủ tục kiểm tra quyền bằng `fn_has_permission` trước khi ghi 
 - Nhãn `BRx:`: lỗi quy tắc nghiệp vụ do trigger chặn (ví dụ `BR4`, `BR11`).
 - Lỗi ràng buộc `UNIQUE` / `CHECK`: do MySQL tự báo (ví dụ trùng mã khóa `1062` cho `BR6`, `BR10`).
 
-### Chạy
-Trong dấu nhắc `mysql>`, nạp theo đúng thứ tự:
-```sql
-source sql/01_schema.sql
-source sql/06_seed.sql
-source sql/02_functions.sql
-source sql/02_triggers.sql
-source sql/03_procedures_admin.sql
-source sql/03_procedures_money.sql
-source sql/03_procedures_transfer.sql
-```
-
-### Kiểm tra
-Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy các kịch bản kiểm tra thủ tục:
-```sql
-source test/admin_checks.sql
-source test/transfer_checks.sql
-```
+### Kiểm tra (`test/admin_checks.sql`, `test/transfer_checks.sql`)
 > **Lưu ý**: Các file kiểm tra thủ tục (`test/admin_checks.sql`, `test/transfer_checks.sql`) làm thay đổi dữ liệu thật vì thủ tục tự mở và xác nhận giao dịch bên trong; khi cần chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
 ## Báo cáo và tra cứu
@@ -170,17 +131,7 @@ Các đối tượng báo cáo phục vụ xuất sao kê, lọc giao dịch the
 | `sp_search_transfers` | Thủ tục | Tra cứu giao dịch chuyển tiền theo trạng thái, loại tiền, khoảng tiền và thời gian | `('TRANSFER', 'READ_ALL')` xem tất cả; `('TRANSFER', 'READ_OWN')` xem giao dịch liên quan |
 | `v_balance_mismatch` | View | Đối soát số dư `ACCOUNT` với `balance_after` của dòng lịch sử mới nhất (trả về rỗng khi khớp BR8) | Đọc trên view |
 
-### Chạy
-Trong dấu nhắc `mysql>`, nạp sau tất cả các file schema, seed, hàm, trigger và thủ tục:
-```sql
-source sql/04_reports.sql
-```
-
-### Kiểm tra
-Trong dấu nhắc `mysql>`, trên CSDL vừa nạp mới, chạy:
-```sql
-source test/report_checks.sql
-```
+### Kiểm tra (`test/report_checks.sql`)
 > **Lưu ý**: `test/report_checks.sql` có gọi thủ tục giao dịch để dựng dữ liệu kiểm tra nên khi chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
 ## Phân quyền cơ sở dữ liệu
@@ -197,22 +148,8 @@ Người dùng ứng dụng không thao tác trực tiếp lên bảng: các MyS
 
 Bốn tài khoản demo `app_customer`, `app_teller`, `app_auditor`, `app_admin` (`@'localhost'`) được gán lần lượt bốn role trên và có role mặc định tương ứng. Mật khẩu demo nằm trong `sql/05_security.sql`, chỉ dùng cho demo và cần đổi khi triển khai thật.
 
-### Chạy
-Chạy bằng tài khoản quản trị (root), sau khi nạp các file schema, seed, hàm, trigger, thủ tục và báo cáo:
-```sql
-source sql/05_security.sql
-```
-
-### Kiểm tra
-Nạp mới từ `sql/01_schema.sql` đến `sql/05_security.sql`, sau đó chạy từng phần của `test/security_checks.sql` bằng tài khoản tương ứng:
-```bash
-mysql -u root -p --force --table             # Phần A: SHOW GRANTS
-mysql -u app_customer -p --force --table     # Phần B
-mysql -u app_teller -p --force --table       # Phần C
-mysql -u app_auditor -p --force --table      # Phần D
-mysql -u app_admin -p --force --table        # Phần E
-```
-Các lệnh bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1370` cho thủ tục). File kiểm tra làm thay đổi dữ liệu thật nên chạy lại phải nạp lại từ `sql/01_schema.sql`.
+### Kiểm tra (`test/security_checks.sql`)
+Khi kiểm tra bằng từng tài khoản (`root` cho Phần A `SHOW GRANTS`, `app_customer` Phần B, `app_teller` Phần C, `app_auditor` Phần D, `app_admin` Phần E), các lệnh truy cập trái phép bị từ chối ở tầng quyền MySQL (mã `1142` cho bảng, `1370` cho thủ tục). File kiểm tra làm thay đổi dữ liệu thật nên chạy lại phải nạp lại từ `sql/01_schema.sql`.
 
 > **Giới hạn đã biết**: `p_actor_id` do tầng ứng dụng đã xác thực người dùng cuối truyền vào; tầng cơ sở dữ liệu không xác thực người dùng cuối (đăng nhập, phiên nằm ngoài phạm vi). Trong triển khai thật, mỗi tài khoản MySQL ở trên là tài khoản dịch vụ của backend, không phải của từng khách hàng.
 
