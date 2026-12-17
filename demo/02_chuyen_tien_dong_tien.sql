@@ -20,8 +20,7 @@ SELECT
     ut.full_name AS nguoi_nhan,
     af.currency_code,
     t.amount,
-    t.description,
-    t.idempotency_key
+    t.description
 FROM TRANSFER t
 JOIN ACCOUNT af ON af.account_number = t.from_account
 JOIN APP_USER uf ON uf.user_id = af.user_id
@@ -70,21 +69,25 @@ GROUP BY t.from_account, u.full_name, a.currency_code
 ORDER BY a.currency_code, tong_tien_chuyen_di DESC
 LIMIT 5;
 
--- Câu 15: Top 5 tài khoản nhận tiền nhiều nhất (theo giá trị SUCCESS)
--- Tác dụng thực tế: Xác định các tài khoản thu hút dòng tiền vào lớn nhất (ví dụ nhà cung cấp, chủ hộ kinh doanh hoặc tài khoản quỹ) để chăm sóc khách hàng nguồn thu.
+-- Câu 15: Phân khúc giá trị giao dịch chuyển tiền thành công (Nhỏ / Trung bình / Lớn) theo loại tiền tệ
+-- Tác dụng thực tế: Giúp ngân hàng nắm cơ cấu giá trị giao dịch (chi tiêu lẻ hay thanh toán lớn) để thiết kế hạn mức xác thực OTP và chính sách phí chuyển khoản phù hợp.
 SELECT
-    t.to_account,
-    u.full_name AS chu_tai_khoan,
-    a.currency_code,
-    COUNT(*) AS so_lan_nhan,
-    SUM(t.amount) AS tong_tien_nhan
+    af.currency_code,
+    CASE
+        WHEN af.currency_code = 'VND' AND t.amount < 1000000 THEN 'Nho (< 1 trieu VND)'
+        WHEN af.currency_code = 'VND' AND t.amount < 5000000 THEN 'Trung binh (1 - <5 trieu VND)'
+        WHEN af.currency_code = 'VND' THEN 'Lon (>= 5 trieu VND)'
+        WHEN af.currency_code = 'USD' AND t.amount < 20000 THEN 'Nho (< 200 USD)'
+        WHEN af.currency_code = 'USD' AND t.amount < 100000 THEN 'Trung binh (200 - <1.000 USD)'
+        ELSE 'Lon (>= 1.000 USD)'
+    END AS phan_khuc_gia_tri,
+    COUNT(*) AS so_giao_dich,
+    SUM(t.amount) AS tong_gia_tri
 FROM TRANSFER t
-JOIN ACCOUNT a ON a.account_number = t.to_account
-JOIN APP_USER u ON u.user_id = a.user_id
+JOIN ACCOUNT af ON af.account_number = t.from_account
 WHERE t.status = 'SUCCESS'
-GROUP BY t.to_account, u.full_name, a.currency_code
-ORDER BY a.currency_code, tong_tien_nhan DESC
-LIMIT 5;
+GROUP BY af.currency_code, phan_khuc_gia_tri
+ORDER BY af.currency_code, tong_gia_tri DESC;
 
 -- Câu 16: Báo cáo dòng tiền chuyển khoản ròng (Tổng nhận - Tổng chuyển) của từng tài khoản
 -- Tác dụng thực tế: Đánh giá tài khoản nào đang là nguồn hút tiền ròng (Net Inflow > 0) và tài khoản nào chi ròng (Net Inflow < 0) qua kênh chuyển khoản.
