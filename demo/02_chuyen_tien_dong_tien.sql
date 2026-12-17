@@ -9,25 +9,16 @@
 
 USE bank_db;
 
--- Câu 11: Nhật ký chuyển tiền thành công kèm tên chủ tài khoản gửi và nhận
--- Tác dụng thực tế: Bộ phận tra soát giao dịch xem chi tiết từng lệnh chuyển khoản hoàn tất để giải đáp khách hàng khi đối chiếu mã giao dịch và nội dung chuyển khoản.
+-- Câu 11: Phân tích lưu lượng chuyển tiền theo khung giờ trong ngày
+-- Tác dụng thực tế: Xác định giờ cao điểm (Peak Hours) trong ngày để đội kỹ thuật tối ưu tài nguyên DB và lên lịch bảo trì vào khung giờ thấp điểm.
 SELECT
-    t.transfer_id,
-    t.created_at,
-    t.from_account,
-    uf.full_name AS nguoi_gui,
-    t.to_account,
-    ut.full_name AS nguoi_nhan,
-    af.currency_code,
-    t.amount,
-    t.description
+    HOUR(t.created_at) AS khung_gio,
+    COUNT(*) AS tong_giao_dich,
+    SUM(CASE WHEN t.status = 'SUCCESS' THEN 1 ELSE 0 END) AS giao_dich_thanh_cong,
+    SUM(CASE WHEN t.status = 'FAILED' THEN 1 ELSE 0 END) AS giao_dich_that_bai
 FROM TRANSFER t
-JOIN ACCOUNT af ON af.account_number = t.from_account
-JOIN APP_USER uf ON uf.user_id = af.user_id
-JOIN ACCOUNT at_acc ON at_acc.account_number = t.to_account
-JOIN APP_USER ut ON ut.user_id = at_acc.user_id
-WHERE t.status = 'SUCCESS'
-ORDER BY t.created_at DESC, t.transfer_id DESC;
+GROUP BY HOUR(t.created_at)
+ORDER BY khung_gio;
 
 -- Câu 12: Thống kê tỷ lệ giao dịch chuyển tiền thành công và thất bại toàn hệ thống
 -- Tác dụng thực tế: Đội ngũ vận hành (Operations/SRE) theo dõi chỉ số sức khỏe hệ thống thanh toán; tỷ lệ FAILED tăng đột biến là dấu hiệu lỗi kết nối hoặc người dùng thao tác sai nhiều.
@@ -69,25 +60,21 @@ GROUP BY t.from_account, u.full_name, a.currency_code
 ORDER BY a.currency_code, tong_tien_chuyen_di DESC
 LIMIT 5;
 
--- Câu 15: Phân khúc giá trị giao dịch chuyển tiền thành công (Nhỏ / Trung bình / Lớn) theo loại tiền tệ
--- Tác dụng thực tế: Giúp ngân hàng nắm cơ cấu giá trị giao dịch (chi tiêu lẻ hay thanh toán lớn) để thiết kế hạn mức xác thực OTP và chính sách phí chuyển khoản phù hợp.
+-- Câu 15: Thống kê nguyên nhân các giao dịch chuyển tiền thất bại (FAILED)
+-- Tác dụng thực tế: Giúp bộ phận vận hành và chăm sóc khách hàng biết lỗi nào xảy ra nhiều nhất (thiếu số dư, khác loại tiền, tài khoản FROZEN) để cải thiện cảnh báo trên ứng dụng và hỗ trợ người dùng kịp thời.
 SELECT
-    af.currency_code,
     CASE
-        WHEN af.currency_code = 'VND' AND t.amount < 1000000 THEN 'Nho (< 1 trieu VND)'
-        WHEN af.currency_code = 'VND' AND t.amount < 5000000 THEN 'Trung binh (1 - <5 trieu VND)'
-        WHEN af.currency_code = 'VND' THEN 'Lon (>= 5 trieu VND)'
-        WHEN af.currency_code = 'USD' AND t.amount < 20000 THEN 'Nho (< 200 USD)'
-        WHEN af.currency_code = 'USD' AND t.amount < 100000 THEN 'Trung binh (200 - <1.000 USD)'
-        ELSE 'Lon (>= 1.000 USD)'
-    END AS phan_khuc_gia_tri,
-    COUNT(*) AS so_giao_dich,
-    SUM(t.amount) AS tong_gia_tri
-FROM TRANSFER t
-JOIN ACCOUNT af ON af.account_number = t.from_account
-WHERE t.status = 'SUCCESS'
-GROUP BY af.currency_code, phan_khuc_gia_tri
-ORDER BY af.currency_code, tong_gia_tri DESC;
+        WHEN description LIKE '%khong du so du%' THEN 'Khong du so du'
+        WHEN description LIKE '%FROZEN%' THEN 'Tai khoan bi khoa (FROZEN)'
+        WHEN description LIKE '%khac loai tien%' OR description LIKE '%khac tien te%' THEN 'Khac loai tien te (VND/USD)'
+        ELSE 'Nguyen nhan khac'
+    END AS nguyen_nhan_that_bai,
+    COUNT(*) AS so_lan_that_bai,
+    ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM TRANSFER WHERE status = 'FAILED'), 2) AS ty_le_pct
+FROM TRANSFER
+WHERE status = 'FAILED'
+GROUP BY nguyen_nhan_that_bai
+ORDER BY so_lan_that_bai DESC;
 
 -- Câu 16: Báo cáo dòng tiền chuyển khoản ròng (Tổng nhận - Tổng chuyển) của từng tài khoản
 -- Tác dụng thực tế: Đánh giá tài khoản nào đang là nguồn hút tiền ròng (Net Inflow > 0) và tài khoản nào chi ròng (Net Inflow < 0) qua kênh chuyển khoản.
@@ -162,16 +149,25 @@ WHERE t1.status = 'SUCCESS'
 GROUP BY t1.from_account, t1.to_account, a.currency_code
 ORDER BY t1.from_account, t1.to_account;
 
--- Câu 19: Phân tích lưu lượng chuyển tiền theo khung giờ trong ngày
--- Tác dụng thực tế: Xác định giờ cao điểm (Peak Hours) trong ngày để đội kỹ thuật tối ưu tài nguyên DB và lên lịch bảo trì vào khung giờ thấp điểm.
+-- Câu 19: Nhật ký chuyển tiền thành công kèm tên chủ tài khoản gửi và nhận
+-- Tác dụng thực tế: Bộ phận tra soát giao dịch xem chi tiết từng lệnh chuyển khoản hoàn tất để giải đáp khách hàng khi đối chiếu mã giao dịch và nội dung chuyển khoản.
 SELECT
-    HOUR(t.created_at) AS khung_gio,
-    COUNT(*) AS tong_giao_dich,
-    SUM(CASE WHEN t.status = 'SUCCESS' THEN 1 ELSE 0 END) AS giao_dich_thanh_cong,
-    SUM(CASE WHEN t.status = 'FAILED' THEN 1 ELSE 0 END) AS giao_dich_that_bai
+    t.transfer_id,
+    t.created_at,
+    t.from_account,
+    uf.full_name AS nguoi_gui,
+    t.to_account,
+    ut.full_name AS nguoi_nhan,
+    af.currency_code,
+    t.amount,
+    t.description
 FROM TRANSFER t
-GROUP BY HOUR(t.created_at)
-ORDER BY khung_gio;
+JOIN ACCOUNT af ON af.account_number = t.from_account
+JOIN APP_USER uf ON uf.user_id = af.user_id
+JOIN ACCOUNT at_acc ON at_acc.account_number = t.to_account
+JOIN APP_USER ut ON ut.user_id = at_acc.user_id
+WHERE t.status = 'SUCCESS'
+ORDER BY t.created_at DESC, t.transfer_id DESC;
 
 -- Câu 20: Lấy giao dịch chuyển tiền đi gần nhất của từng tài khoản
 -- Tác dụng thực tế: Hiển thị trạng thái giao dịch mới nhất ngay trên màn hình lịch sử nhanh của khách hàng hoặc tổng đài viên khi khách hàng vừa bấm chuyển tiền xong.
