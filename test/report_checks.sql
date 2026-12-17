@@ -28,7 +28,7 @@ CALL sp_transfer(1, '1000000001', '1000000003', 1000000, 'r1', 'r-1', @t, @s);
 CALL sp_deposit(4, '1000000003', 5000, @e, @b);
 
 -- 0c. Chuyển quá số dư từ '1000000001' sang '1000000003'
--- KẾT QUẢ MONG ĐỢI: bị từ chối với 'STATE: insufficient funds' và ghi lại 1 dòng TRANSFER trạng thái FAILED
+-- KẾT QUẢ MONG ĐỢI: bị từ chối với 'STATE: so du khong du' và ghi lại 1 dòng TRANSFER trạng thái FAILED
 CALL sp_transfer(1, '1000000001', '1000000003', 999999999999, 'r2', 'r-2', @t, @s);
 
 -- ============================================================================

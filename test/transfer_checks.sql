@@ -16,31 +16,31 @@ SELECT @t, @s;
 -- MONG ĐỢI: 1
 SELECT COUNT(*) AS so_giao_dich FROM TRANSFER;
 
--- 3. Cùng khóa, khác số tiền. MONG ĐỢI lỗi: INPUT: idempotency key already used with different parameters
+-- 3. Cùng khóa, khác số tiền. MONG ĐỢI lỗi: INPUT: idempotency key da duoc su dung voi tham so khac
 CALL sp_transfer(1, '1000000001', '1000000003', 2000000, 'rent', 'key-001', @t, @s);
 
--- 4. Không đủ số dư. MONG ĐỢI lỗi: STATE: insufficient funds (và có một dòng FAILED, số dư không đổi)
+-- 4. Không đủ số dư. MONG ĐỢI lỗi: STATE: so du khong du (và có một dòng FAILED, số dư không đổi)
 CALL sp_transfer(1, '1000000001', '1000000003', 999999999999, 'x', 'key-002', @t, @s);
 
--- 5. Không phải chủ tài khoản nguồn. MONG ĐỢI lỗi: AUTH: actor does not own the source account
+-- 5. Không phải chủ tài khoản nguồn. MONG ĐỢI lỗi: AUTH: nguoi thuc hien khong so huu tai khoan nguon
 CALL sp_transfer(2, '1000000001', '1000000003', 100, 'x', 'key-003', @t, @s);
 
--- 6. Giao dịch viên không có quyền chuyển tiền. MONG ĐỢI lỗi: AUTH: permission denied
+-- 6. Giao dịch viên không có quyền chuyển tiền. MONG ĐỢI lỗi: AUTH: khong co quyen thuc hien
 CALL sp_transfer(4, '1000000001', '1000000003', 100, 'x', 'key-003', @t, @s);
 
--- 7. Tài khoản đích bị FROZEN. MONG ĐỢI lỗi: STATE: destination account is not ACTIVE (có dòng FAILED)
+-- 7. Tài khoản đích bị FROZEN. MONG ĐỢI lỗi: STATE: tai khoan dich khong o trang thai ACTIVE (có dòng FAILED)
 CALL sp_transfer(3, '1000000005', '1000000006', 100, 'x', 'key-004', @t, @s);
 
--- 8. Khác loại tiền (VND sang USD). MONG ĐỢI lỗi: STATE: accounts must use the same currency (có dòng FAILED)
+-- 8. Khác loại tiền (VND sang USD). MONG ĐỢI lỗi: STATE: hai tai khoan phai cung loai tien te (có dòng FAILED)
 CALL sp_transfer(1, '1000000001', '1000000002', 100, 'x', 'key-005', @t, @s);
 
--- 9. Nguồn trùng đích. MONG ĐỢI lỗi: INPUT: source and destination must differ
+-- 9. Nguồn trùng đích. MONG ĐỢI lỗi: INPUT: tai khoan nguon va dich phai khac nhau
 CALL sp_transfer(1, '1000000001', '1000000001', 100, 'x', 'key-006', @t, @s);
 
--- 10. Số tiền bằng 0. MONG ĐỢI lỗi: INPUT: amount must be positive
+-- 10. Số tiền bằng 0. MONG ĐỢI lỗi: INPUT: so tien phai lon hon 0
 CALL sp_transfer(1, '1000000001', '1000000003', 0, 'x', 'key-006', @t, @s);
 
--- 11. Tài khoản đích không tồn tại. MONG ĐỢI lỗi: INPUT: destination account not found
+-- 11. Tài khoản đích không tồn tại. MONG ĐỢI lỗi: INPUT: khong tim thay tai khoan dich
 CALL sp_transfer(1, '1000000001', '9999999999', 100, 'x', 'key-007', @t, @s);
 
 -- 12. Số dư. MONG ĐỢI: '1000000001' = 49000000, '1000000003' = 21000000, '1000000006' vẫn 50000

@@ -66,28 +66,28 @@ main: BEGIN
 
     -- Kiểm tra quyền và đầu vào trước khi mở giao dịch
     IF fn_has_permission(p_actor_id, 'TRANSFER', 'CREATE') = 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AUTH: permission denied';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AUTH: khong co quyen thuc hien';
     END IF;
 
     IF p_idempotency_key IS NULL OR TRIM(p_idempotency_key) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: idempotency key is required';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: bat buoc nhap idempotency key';
     END IF;
 
     IF p_from_account IS NULL OR TRIM(p_from_account) = ''
        OR p_to_account IS NULL OR TRIM(p_to_account) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: account number is required';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: bat buoc nhap so tai khoan';
     END IF;
 
     IF p_amount IS NULL OR p_amount <= 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: amount must be positive';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: so tien phai lon hon 0';
     END IF;
 
     IF p_from_account = p_to_account THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: source and destination must differ';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: tai khoan nguon va dich phai khac nhau';
     END IF;
 
     IF fn_owns_account(p_actor_id, p_from_account) = 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AUTH: actor does not own the source account';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AUTH: nguoi thuc hien khong so huu tai khoan nguon';
     END IF;
 
     retry_loop: LOOP
@@ -104,7 +104,7 @@ main: BEGIN
         IF v_ex_id IS NOT NULL THEN
             IF v_ex_from <> p_from_account OR v_ex_to <> p_to_account OR v_ex_amount <> p_amount THEN
                 SIGNAL SQLSTATE '45000'
-                    SET MESSAGE_TEXT = 'INPUT: idempotency key already used with different parameters';
+                    SET MESSAGE_TEXT = 'INPUT: idempotency key da duoc su dung voi tham so khac';
             END IF;
             SET p_transfer_id = v_ex_id;
             SET p_status = v_ex_status;
@@ -152,22 +152,22 @@ main: BEGIN
               FROM ACCOUNT WHERE account_number = p_to_account FOR UPDATE;
 
             IF v_from_cur IS NULL THEN
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: source account not found';
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: khong tim thay tai khoan nguon';
             END IF;
             IF v_to_cur IS NULL THEN
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: destination account not found';
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INPUT: khong tim thay tai khoan dich';
             END IF;
 
             -- Từ chối vì nghiệp vụ (BR4, BR5, đủ số dư)
             SET v_fail_msg = NULL;
             IF v_from_status <> 'ACTIVE' THEN
-                SET v_fail_msg = 'STATE: source account is not ACTIVE';
+                SET v_fail_msg = 'STATE: tai khoan nguon khong o trang thai ACTIVE';
             ELSEIF v_to_status <> 'ACTIVE' THEN
-                SET v_fail_msg = 'STATE: destination account is not ACTIVE';
+                SET v_fail_msg = 'STATE: tai khoan dich khong o trang thai ACTIVE';
             ELSEIF v_from_cur <> v_to_cur THEN
-                SET v_fail_msg = 'STATE: accounts must use the same currency';
+                SET v_fail_msg = 'STATE: hai tai khoan phai cung loai tien te';
             ELSEIF v_from_bal < p_amount THEN
-                SET v_fail_msg = 'STATE: insufficient funds';
+                SET v_fail_msg = 'STATE: so du khong du';
             END IF;
 
             IF v_fail_msg IS NOT NULL THEN
@@ -223,7 +223,7 @@ main: BEGIN
 
         IF v_attempt >= 3 THEN
             SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'STATE: transfer could not be completed, please retry';
+                SET MESSAGE_TEXT = 'STATE: giao dich chua the hoan tat, vui long thu lai';
         END IF;
     END LOOP retry_loop;
 END main$$

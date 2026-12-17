@@ -1,24 +1,5 @@
--- BỘ KIỂM THỬ TỔNG HỢP 11 BƯỚC CSDL (NHÓM 5)
--- Thứ tự nạp trước khi chạy kịch bản:
---   source sql/01_schema.sql
---   source sql/06_seed.sql
---   source sql/02_functions.sql
---   source sql/02_triggers.sql
---   source sql/03_procedures_admin.sql
---   source sql/03_procedures_money.sql
---   source sql/03_procedures_transfer.sql
---   source sql/04_reports.sql
---   source sql/05_security.sql
--- Cách chạy: đăng nhập bằng root với cờ --force --table rồi chạy từng đoạn (hoặc source test/test.sql):
---   mysql -u root -p --force --table
--- Cách reset để chạy lại từ đầu: nạp lại từ sql/01_schema.sql theo đúng thứ tự trên.
--- Lưu ý: KHÔNG bọc transaction ngoài vì các thủ tục tự quản lý START TRANSACTION/COMMIT bên trong.
-
 USE bank_db;
 
--- === BƯỚC 1: Giới thiệu mô hình CSDL và dữ liệu mẫu ===
--- NÓI: Hệ thống gồm 9 bảng chuẩn hóa trên InnoDB; tiền lưu bằng BIGINT (đơn vị nhỏ nhất); phân quyền theo 4 vai trò RBAC.
--- KẾT QUẢ MONG ĐỢI: 9 bảng (BASE TABLE); 6 người dùng với vai trò CUSTOMER/TELLER/AUDITOR/ADMIN; 6 tài khoản (gồm '1000000004' số dư 0 và '1000000006' FROZEN).
 SELECT COUNT(*) AS total_tables
 FROM information_schema.tables
 WHERE table_schema = 'bank_db' AND table_type = 'BASE TABLE';
@@ -42,16 +23,11 @@ FROM APP_USER u
 INNER JOIN USER_ROLE ur ON u.user_id = ur.user_id
 INNER JOIN ROLE r ON ur.role_id = r.role_id
 ORDER BY u.user_id;
-
--- === BƯỚC 2: Ràng buộc do CSDL tự bảo vệ (BR1, BR2, BR3, BR8, BR10) ===
--- NÓI: Ngay cả khi thao tác trực tiếp bằng SQL, tầng lược đồ vẫn tự chặn mọi dữ liệu sai quy tắc nghiệp vụ.
--- KẾT QUẢ MONG ĐỢI: Cả 5 lệnh đều bị từ chối với lỗi CHECK (3819) hoặc UNIQUE (1062).
-
--- BR1: Số dư không âm (balance = -1) -> KẾT QUẢ MONG ĐỢI: bị từ chối (ERROR 3819 chk_account_balance_nonneg)
+-- BR1
 INSERT INTO ACCOUNT (account_number, user_id, currency_code, account_type, balance, status)
 VALUES ('9000000001', 4, 'VND', 'CHECKING', -1, 'ACTIVE');
 
--- BR2: Số tiền giao dịch phải > 0 (amount = 0) -> KẾT QUẢ MONG ĐỢI: bị từ chối (ERROR 3819 chk_transfer_amount_pos)
+-- BR2
 INSERT INTO TRANSFER (from_account, to_account, amount, status, description, idempotency_key)
 VALUES ('1000000001', '1000000003', 0, 'PENDING', 'demo BR2', 'demo-br2');
 
@@ -100,17 +76,17 @@ SELECT COUNT(*) AS total_transfers FROM TRANSFER;
 -- NÓI: Các lỗi nghiệp vụ (vượt số dư, tài khoản FROZEN, khác loại tiền) đều hoàn tác toàn bộ biến động số dư nhưng vẫn lưu 1 dòng TRANSFER trạng thái FAILED để kiểm toán.
 -- KẾT QUẢ MONG ĐỢI: Cả 3 lệnh bị từ chối (STATE / BR4 / BR5); sau mỗi lần đều có thêm 1 dòng FAILED trong TRANSFER và số dư các tài khoản giữ nguyên.
 
--- 5a. Vượt số dư -> KẾT QUẢ MONG ĐỢI: bị từ chối ('STATE: insufficient funds'), TRANSFER có 1 dòng FAILED ('demo-over')
+-- 5a. Vượt số dư -> KẾT QUẢ MONG ĐỢI: bị từ chối ('STATE: so du khong du'), TRANSFER có 1 dòng FAILED ('demo-over')
 CALL sp_transfer(1, '1000000001', '1000000003', 999999999999, 'demo over', 'demo-over', @t, @s);
 SELECT transfer_id, from_account, to_account, amount, status, idempotency_key FROM TRANSFER WHERE status = 'FAILED' ORDER BY transfer_id;
 SELECT account_number, balance FROM ACCOUNT WHERE account_number IN ('1000000001', '1000000003') ORDER BY account_number;
 
--- 5b. Chuyển sang tài khoản FROZEN '1000000006' -> KẾT QUẢ MONG ĐỢI: bị từ chối ('STATE: destination account is not ACTIVE'), TRANSFER có 2 dòng FAILED
+-- 5b. Chuyển sang tài khoản FROZEN '1000000006' -> KẾT QUẢ MONG ĐỢI: bị từ chối ('STATE: tai khoan dich khong o trang thai ACTIVE'), TRANSFER có 2 dòng FAILED
 CALL sp_transfer(1, '1000000002', '1000000006', 100, 'demo frozen', 'demo-frozen', @t, @s);
 SELECT transfer_id, from_account, to_account, amount, status, idempotency_key FROM TRANSFER WHERE status = 'FAILED' ORDER BY transfer_id;
 SELECT account_number, balance FROM ACCOUNT WHERE account_number IN ('1000000002', '1000000006') ORDER BY account_number;
 
--- 5c. Chuyển khác loại tiền tệ VND -> USD -> KẾT QUẢ MONG ĐỢI: bị từ chối ('STATE: accounts must use the same currency'), TRANSFER có 3 dòng FAILED
+-- 5c. Chuyển khác loại tiền tệ VND -> USD -> KẾT QUẢ MONG ĐỢI: bị từ chối ('STATE: hai tai khoan phai cung loai tien te'), TRANSFER có 3 dòng FAILED
 CALL sp_transfer(1, '1000000001', '1000000002', 1000, 'demo diff cur', 'demo-cur', @t, @s);
 SELECT transfer_id, from_account, to_account, amount, status, idempotency_key FROM TRANSFER WHERE status = 'FAILED' ORDER BY transfer_id;
 SELECT account_number, balance FROM ACCOUNT WHERE account_number IN ('1000000001', '1000000002') ORDER BY account_number;
