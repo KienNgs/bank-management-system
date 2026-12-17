@@ -4,8 +4,6 @@ Cơ sở dữ liệu cho ngân hàng quy mô nhỏ, quản lý người dùng, t
 
 ## Yêu cầu
 - MySQL 8.0.16 trở lên (đã chạy thử trên 9.7.0; từ phiên bản 8.0.16 ràng buộc `CHECK` mới được kiểm tra thực tế).
-- Engine: InnoDB.
-- Bảng mã: `utf8mb4`.
 
 ## Hướng dẫn chạy trên MySQL Workbench
 1. Mở MySQL Workbench, kết nối vào MySQL Server bằng tài khoản quản trị (`root`).
